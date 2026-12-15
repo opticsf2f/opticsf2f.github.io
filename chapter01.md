@@ -69,7 +69,7 @@ When a lens focuses a beam, the light near the edge converges on the axis at an 
 
 <iframe src="scalar-focus.html" title="A gaussian beam focused by a lens: the transverse field E_x and the longitudinal field E_z" style="width:100%; height:760px; border:0"></iframe>
 
-**Try:** with the widest beam, $w_0 = 10\lambda$, the lens focuses strongly and $E_z$ reaches about 14% of $E_x$; press **Show $E_z$ 10× brighter** to see its pattern: it is zero on the axis, and has opposite signs above and below. Make the beam narrower: the focus is weaker and $E_z$ falls, to about 7% at $w_0 = 3\lambda$. Make it very narrow, $w_0 = 1\lambda$, and $E_z$ grows again: a beam only a wavelength wide spreads out at large angles all by itself.
+**Try:** with the widest beam, $w_0 = 10\lambda$, the lens focuses strongly and $E_z$ reaches about 14% of $E_x$, or 2% in intensity, $I_z/I_x = (E_z/E_x)^2$; turn up the **$E_z$ brightness** to see its pattern: it is zero on the axis, and has opposite signs above and below. Make the beam narrower: the focus is weaker and $E_z$ falls, to about 7% at $w_0 = 3\lambda$. Make it very narrow, $w_0 = 1\lambda$, and $E_z$ grows again: a beam only a wavelength wide spreads out at large angles all by itself.
 
 The ratio $|E_z|/|E_x|$ is roughly the angle, in radians, at which the light crosses the axis. For the gentle angles of most optical systems it is small and a scalar field is enough. For tight focusing, as in a microscope objective or an optical tweezer, it is not, and we need the full vector field (Chapter 12).
 

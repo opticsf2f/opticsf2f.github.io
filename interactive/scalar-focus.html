@@ -46,7 +46,10 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         <label class="sl" for="w"><span>beam size <i>w</i><sub>0</sub></span><span class="val" id="wv"></span></label>
         <input id="w" type="range" min="1" max="10" step="0.5" value="10">
       </div>
-      <label class="tg"><input type="checkbox" id="boost"> Show <i>E<sub>z</sub></i> 10&times; brighter</label>
+      <div class="ctl">
+        <label class="sl" for="gz"><span><i>E<sub>z</sub></i> brightness</span><span class="val" id="gzv"></span></label>
+        <input id="gz" type="range" min="1" max="10" step="0.5" value="1">
+      </div>
       <div class="ctl readout" id="ro"></div>
       <div class="key"><span class="sw" style="background:#f00"></span><span class="sw" style="background:#00f"></span>Re&thinsp;<i>E<sub>x</sub></i> &gt; 0, &lt; 0 &nbsp;
         <span class="sw" style="background:#ff0"></span><span class="sw" style="background:#0ff"></span>Re&thinsp;<i>E<sub>z</sub></i> &gt; 0, &lt; 0<br>
@@ -59,7 +62,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
 (() => {
   const EMB = document.documentElement.classList.contains('embedded');
   const $ = id => document.getElementById(id);
-  const cv = $('cv'), ctx = cv.getContext('2d'), wS = $('w'), boost = $('boost');
+  const cv = $('cv'), ctx = cv.getContext('2d'), wS = $('w'), gzS = $('gz');
   const SERIF = '"STIX Two Text","Times New Roman",Times,serif';
 
   // ---- the simulation, in units of the wavelength ----
@@ -126,7 +129,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const offX = document.createElement('canvas'), offZ = document.createElement('canvas');
   offX.width = offZ.width = NZ; offX.height = offZ.height = NXS;
   function paint(){
-    const gz = boost.checked ? 10 : 1, S = 2;                  // input amplitude 1 -> half brightness
+    const gz = +gzS.value, S = 2;                  // input amplitude 1 -> half brightness
     for (const [off, arr, pos, neg, g] of [[offX, ExR, [1, 0, 0], [0, 0, 1], 1], [offZ, EzR, [1, 1, 0], [0, 1, 1], gz]]) {
       const c = off.getContext('2d'), id = c.createImageData(NZ, NXS), d = id.data;
       for (let s = 0; s < NZ; s++) { const z = (s + .5) * DZ;
@@ -171,11 +174,17 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     txt('E', W - fs * 2.6, fs * 1.4, fs * 1.3, 'left', '#fff', true); txt('x', W - fs * 1.8, fs * 1.65, fs * .9, 'left', '#fff', true);
     txt('E', W - fs * 2.6, Hp + G + fs * 1.4, fs * 1.3, 'left', '#fff', true); txt('z', W - fs * 1.8, Hp + G + fs * 1.65, fs * .9, 'left', '#fff', true);
     // the ratio, in white on the lower panel
-    const yb = 2 * Hp + G - fs * .8, ys = yb + fs * .25; let x0 = fs * .7;
+    let x0, yb, ys;
     const run = (s, size, it, y) => { txt(s, x0, y, size, 'left', '#fff', it); x0 += ctx.measureText(s).width + (it ? 1 : 0); };
+    yb = 2 * Hp + G - fs * 2.2; ys = yb + fs * .25; x0 = fs * .7;
     run('max |', fs * 1.1, false, yb); run('E', fs * 1.1, true, yb); run('z', fs * .8, true, ys);
     run('| / max |', fs * 1.1, false, yb); run('E', fs * 1.1, true, yb); run('x', fs * .8, true, ys);
-    txt('| = ' + ratio.toFixed(2), x0, yb, fs * 1.1);
+    run('| = ' + ratio.toFixed(2), fs * 1.1, false, yb);
+    yb = 2 * Hp + G - fs * .7; ys = yb + fs * .25; x0 = fs * .7;
+    run('max ', fs * 1.1, false, yb); run('I', fs * 1.1, true, yb); run('z', fs * .8, true, ys);
+    run(' / max ', fs * 1.1, false, yb); run('I', fs * 1.1, true, yb); run('x', fs * .8, true, ys);
+    run(' = ' + (ratio * ratio).toFixed(3), fs * 1.1, false, yb);
+    if (+gzS.value > 1) txt('\u00d7' + (+gzS.value) + ' brighter', W - fs * .7, Hp + G + fs * 3, fs * .9, 'right', '#fff', false);
     // scale bar: 5 wavelengths
     const [bx, by] = P(ZMAX - 7.5, -XW + 1.3, true);
     ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, 5 * sc, Math.max(2, W * .004)); txt('5λ', bx + 2.5 * sc, by - fs * .4, fs * .9, 'center', '#fff', false);
@@ -193,14 +202,16 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   function readouts(){
     const w0 = +wS.value;
     $('wv').textContent = w0.toFixed(1) + ' λ';
+    $('gzv').textContent = '\u00d7' + (+gzS.value);
     $('ro').innerHTML = 'After the lens: <span class="m">max|<i>E<sub>z</sub></i>| / max|<i>E<sub>x</sub></i>| = <b>' + ratio.toFixed(2) + '</b></span><br>' +
+      'In intensity: <span class="m">max <i>I<sub>z</sub></i> / max <i>I<sub>x</sub></i> = <b>' + (ratio * ratio).toFixed(3) + '</b></span><br>' +
       'Roughly the angle (in radians) at which the light travels to the axis: big for a tight focus, and big for a very narrow beam, which spreads by itself.';
   }
   let pending = false;
   function recompute(){ if (pending) return; pending = true;
     requestAnimationFrame(() => { pending = false; simulate(); paint(); readouts(); draw(); }); }
   wS.addEventListener('input', recompute);
-  boost.addEventListener('change', () => { paint(); draw(); });
+  gzS.addEventListener('input', () => { paint(); readouts(); draw(); });
   let lastW = 0;
   window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
   lastW = window.innerWidth;
