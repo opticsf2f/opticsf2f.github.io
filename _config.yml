@@ -11,6 +11,7 @@ execute:
 sphinx:
   config:
     html_extra_path: ['interactive']
+    html_css_files: ['cards.css']
 
 repository:
   url: https://github.com/opticsf2f/opticsf2f.github.io
