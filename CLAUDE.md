@@ -19,3 +19,4 @@ figures, one page per chapter. Python code lives in the separate Code Book
 ## Plans
 - Old Marimo apps (lens_refraction, ar_layer, double_slit, letters, ...) move to the Code Book; each is replaced
   here by an HTML interactive in its chapter.
+- Contents-page thumbnails: `_static/thumbs/chNN.png` (480×300), made by `.venv/bin/python tools/make_thumbs.py`; replace a chapter's with a render of its own interactive once it has one.

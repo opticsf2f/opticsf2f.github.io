@@ -1,0 +1,5 @@
+.chapter-card .sd-card-img-top{aspect-ratio:8/5;object-fit:cover;background:#000}
+.chapter-card .sd-card-body{padding:.5rem .7rem}
+.chapter-card .sd-card-title{font-size:.95rem;margin:0;font-weight:600}
+.chapter-card{transition:transform .12s}
+.chapter-card:hover{transform:translateY(-2px)}
