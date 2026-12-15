@@ -81,7 +81,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         <button id="p3">Calm sea</button>
       </div>
       <label class="tg"><input type="checkbox" id="psum" checked> Phasor sum</label>
-      <div class="key">The height of each pulley is the vertical part of its wheel's phasor, <i>A</i>&thinsp;sin(<i>&omega;t</i> + <i>&phi;</i>). The cord is tied at the right and runs straight up and down at each moving pulley, so raising a pulley takes up twice as much cord, and the pen moves by twice the sum. The red stripes are painted on the cord: watch them run over the pulleys as the cord is taken up and let out. The paper moves to the left, so the newest part of the trace is at the pen.<br>
+      <div class="key">The height of each pulley is the vertical part of its wheel's phasor, <i>A</i>&thinsp;sin(<i>&omega;t</i> + <i>&phi;</i>). The cord is tied at the right and runs straight up and down at each moving pulley, so raising a pulley takes up twice as much cord, and the pen moves by twice the sum. The reddish stripes are painted on the cord: watch them run over the pulleys as the cord is taken up and let out. The paper moves to the left, so the newest part of the trace is at the pen.<br>
         Compare Optics f2f, Fig. 3.2.</div>
     </div>
   </div>
@@ -202,8 +202,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     ctx.fillStyle = '#aaa'; ctx.fillRect(anchor[0] - 7, anchor[1], 14, 4);
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
-    ctx.strokeStyle = '#eee'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.setLineDash([7, 7]); ctx.lineDashOffset = 0; ctx.strokeStyle = RED; ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.setLineDash([7, 7]); ctx.lineDashOffset = 0; ctx.strokeStyle = '#a0625c'; ctx.stroke(); ctx.setLineDash([]);
     // the pen
     circle(xPen, yPen, 5, null, RED);
     // labels
