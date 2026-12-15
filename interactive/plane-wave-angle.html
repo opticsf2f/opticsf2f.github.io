@@ -168,9 +168,11 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       const rl = .8 * s, mid = Math.PI + t / 2;
       ctx.fillText('θ', cx + rl * Math.cos(mid), cy - rl * Math.sin(mid) + fs * .35);
     }
-    // the arrow lambda n-hat: from one crest to the next, along the line through the origin, ending near it
-    const dHead = shift - Math.round(shift);          // the crest nearest the origin, measured along n
-    const hz = dHead * kz, hx = dHead * kx;
+    // the arrow lambda n-hat: from one crest to the next, on a line through a point at the far left,
+    // below the z axis (above it if the wave travels downwards), clear of the field curves
+    const bz = -1.3, bx = t >= 0 ? -1.3 : 1.3, dB = bx * kx + bz * kz;   // the point, and its distance along n
+    const fsh = shift - Math.round(shift), dHead = fsh + Math.ceil(dB + .5 - fsh);   // the first crest beyond it
+    const hz = bz + (dHead - dB) * kz, hx = bx + (dHead - dB) * kx;
     arrow(X(hz - kz), Y(hx - kx), X(hz), Y(hx), PURPLE, 4, 15);
     // label lambda n-hat beside the arrow's middle, on the side away from the theta arc
     const sg = t >= 0 ? 1 : -1;                       // the side of the arrow away from the theta arc
