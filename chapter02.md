@@ -14,7 +14,7 @@ where $\rho$ is the distance from the axis and $K$ is the conic constant: $K = 0
 
 <iframe src="anaclastic.html" title="The anaclastic lens: a plane wave focused by a lens whose first surface can be changed from a sphere to an ellipse to a parabola" style="width:100%; height:700px; border:0"></iframe>
 
-**Try:** start with the ellipse and turn on **Rays**: every ray passes through the focus, and the wave fronts after the lens are circles centred on it. Press **Sphere**: the rays near the edge are bent too much and cross the axis about $5\lambda$ before the focus, and the light spreads into a bright, curved caustic instead of a single spot. Press **Parabola**: now the edge rays are bent too little and cross beyond the focus. Make the beam narrower: the error shrinks quickly, because near the axis all three shapes are almost the same. Turn on **Intensity** to see where the light is brightest.
+**Try:** start with the ellipse and turn on **Rays**: every ray passes through the focus, and the wave fronts after the lens are circles centred on it. Press **Sphere**: the rays near the edge are bent too much and cross the axis about $12\lambda$ before the focus, and the light spreads into a bright, curved caustic instead of a single spot. Press **Parabola**: now the edge rays are bent too little and cross beyond the focus. Make the beam narrower: the error shrinks quickly, because near the axis all three shapes are almost the same. Turn on **Intensity** to see where the light is brightest.
 
 ## Ideal and real lenses
 

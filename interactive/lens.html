@@ -73,7 +73,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       <label class="tg"><input type="checkbox" id="ideal" checked> Ideal wave fronts (white)</label>
       <label class="tg"><input type="checkbox" id="rays"> Rays through the real lens</label>
       <label class="tg"><input type="checkbox" id="inten"> Intensity |<span class="m">&#x2130;</span>|<sup>2</sup> <span style="color:#9A7A00">(yellow)</span></label>
-      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0. Grey: the glass, <i>n</i> = 1.5, both surfaces spheres of radius <i>R</i>, 10&lambda; across.<br>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0. Grey: the glass, <i>n</i> = 1.5, both surfaces spheres of radius <i>R</i>, 16&lambda; across.<br>
         The ideal lens sits at <i>z</i> = 0 and has the thin-lens focal length <i>f</i> = <i>R</i>/[2(<i>n</i> &minus; 1)] = <i>R</i>. <b>Focus:</b> a plane wave goes to a focus at <i>f</i>. <b>Collimate:</b> a point source at &minus;<i>f</i> gives a plane wave. <b>Image:</b> a point at &minus;2<i>f</i> is imaged to +2<i>f</i>. White dots mark these points.<br>
         Computed wave-optically in two dimensions. Compare Optics f2f, Figs. 2.17 and 2.18.</div>
     </div>
@@ -85,8 +85,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
   const cu = $('cu'), play = $('play'), idealB = $('ideal'), raysB = $('rays'), inten = $('inten');
-  const NX = 512, XH = 12, DX = 2 * XH / NX, Z0 = -34, ZL = 68, DZ = 1 / 16, NZ = Math.round(ZL / DZ);
-  const NG = 1.5, AP = 5, EDGE = .3, K = 2 * Math.PI, RMAX = 16, RMIN = 5.6;
+  const NX = 512, XH = 24, DX = 2 * XH / NX, Z0 = -64, ZL = 134, DZ = 1 / 12, NZ = Math.round(ZL / DZ);
+  const NG = 1.5, AP = 8, EDGE = .5, K = 2 * Math.PI, RMAX = 30, RMIN = 10;
   const ER = new Float32Array(NZ * NX), EI = new Float32Array(NZ * NX);
   const xs = Float64Array.from({ length: NX }, (_, i) => -XH + (i + .5) * DX);
   let mode = 'foc', tau = 0, playing = false, last = 0, W = 600, H = 320, Imax = 1, busy = false, Cph = 0, rays = [];
@@ -120,7 +120,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     return [R, I];
   }
   const [AR, AI] = propagator(1), [GR, GI] = propagator(NG);
-  const MASK = Float64Array.from(xs, x => { const a = Math.abs(x); return a < XH - 3 ? 1 : Math.pow(Math.cos((a - XH + 3) / 3 * Math.PI / 2), .08); });
+  const MASK = Float64Array.from(xs, x => { const a = Math.abs(x); return a < XH - 4 ? 1 : Math.pow(Math.cos((a - XH + 4) / 4 * Math.PI / 2), .08); });
 
   // ---- the lens: biconvex, both surfaces radius R, centred on z = 0 ----
   const Rof = t => RMAX * Math.pow(RMIN / RMAX, t);
@@ -235,11 +235,13 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
 
   // ---- drawing ----
   // the part of the computed field that is shown: chosen to suit the mode and the focal length, with a fixed shape
-  const ASP = 1.6;
+  const ASP = 2.2;
   let VZ0 = Z0, VZL = ZL, VXH = XH;
   function setView(){
     const f = geom().f;
     let a = mode === 'foc' ? [-.7 * f - 3, 2 * f + 3] : mode === 'col' ? [-f - 2, f + 8] : [-2 * f - 2, 2 * f + 4];
+    const need = 2 * ASP * AP * 1.4;                                      // tall enough to show the whole lens
+    if (a[1] - a[0] < need) { const m = (need - a[1] + a[0]) / 2; a = [a[0] - m, a[1] + m]; }
     a = [Math.max(Z0, a[0]), Math.min(Z0 + ZL, a[1])];
     VZ0 = a[0]; VZL = a[1] - a[0]; VXH = VZL / (2 * ASP);
   }
@@ -278,7 +280,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     for (const z of [g.src, g.img]) if (z !== null) { ctx.beginPath(); ctx.arc(X(z), Y(0), Math.max(3, W * .006), 0, 2 * Math.PI); ctx.fill(); }
     const fs = Math.max(12, Math.min(W, H) * .05);
     ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.textAlign = 'center';
-    ctx.fillRect(W - 14 - 5 / VZL * W, H - 16, 5 / VZL * W, 3); ctx.fillText('5λ', W - 14 - 2.5 / VZL * W, H - 22);
+    const sb = VZL > 50 ? 10 : 5; ctx.fillRect(W - 14 - sb / VZL * W, H - 16, sb / VZL * W, 3); ctx.fillText(sb + 'λ', W - 14 - sb / 2 / VZL * W, H - 22);
     ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.textAlign = 'left'; ctx.fillText('z →', 12, H - 14);
   }
   function drawIdeal(g){
@@ -319,8 +321,10 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     let s = 'Thin-lens focal length <i>f</i> = ' + f2(g.f) + '; thickness ' + f2(D) + '<br>';
     if (g.img === null) {
       // collimation: how far the edge ray is from parallel
-      const r = rays[0]; if (r && r.length >= 4) { const a = r[2], b = r[3], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
-        s += 'Ideal: every ray leaves parallel to the axis.<br>Real: the edge rays leave at <b>' + (Math.abs(ang) < .05 ? '0.0' : Math.abs(ang).toFixed(1)) + '&deg;</b> to the axis' + (Math.abs(ang) < .05 ? '' : ', ' + (a[1] * (b[1] - a[1]) < 0 ? 'converging' : 'diverging')); }
+      const r = rays.find(q => q.length >= 4), trapped = rays[0] && rays[0].length < 4;
+      if (trapped) s += 'The edge rays are trapped in the glass (total internal reflection).<br>';
+      if (r) { const a = r[2], b = r[3], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+        s += 'Ideal: every ray leaves parallel to the axis.<br>Real: the ' + (trapped ? 'outermost rays that get out' : 'edge rays') + ' leave at <b>' + (Math.abs(ang) < .05 ? '0.0' : Math.abs(ang).toFixed(1)) + '&deg;</b> to the axis' + (Math.abs(ang) < .05 ? '' : ', ' + (a[1] * (b[1] - a[1]) < 0 ? 'converging' : 'diverging')); }
     } else {
       s += 'Ideal: every ray meets the axis at ' + f2(g.img) + '.<br>Real: rays near the axis cross at <b>' + (mid === null ? '–' : f2(mid)) + '</b>, the edge rays at <b>' + (edge === null ? '–' : f2(edge)) + '</b>';
     }
