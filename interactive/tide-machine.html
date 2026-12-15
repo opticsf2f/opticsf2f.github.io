@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A tide-predicting machine</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+  .side{flex:0 0 260px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A tide-predicting machine</h1>
+    <span class="sub">Two turning wheels are mechanical phasors. Each pushes a pulley up and down; one cord running over both pulleys adds the two motions, and a pen on its end draws the sum.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Animated two-component tide-predicting machine: two wheels drive pulleys, a cord adds their motion and a pen draws the sum"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="a1"><span>wheel 1 amplitude <span style="color:#00869E">(cyan)</span></span><span class="val" id="a1v"></span></label>
+        <input id="a1" type="range" min="0" max="1" step="0.05" value="1">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="a2"><span>wheel 2 amplitude <span style="color:#9A7A00">(yellow)</span></span><span class="val" id="a2v"></span></label>
+        <input id="a2" type="range" min="0" max="1" step="0.05" value="0.6">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="rt"><span>speed of wheel 2, <i>&omega;</i><sub>2</sub>/<i>&omega;</i><sub>1</sub></span><span class="val" id="rtv"></span></label>
+        <input id="rt" type="range" min="0.5" max="3" step="0.05" value="2">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="ph"><span>phase of wheel 2, <i>&phi;</i></span><span class="val" id="phv"></span></label>
+        <input id="ph" type="range" min="-180" max="180" step="5" value="0">
+      </div>
+      <div class="btns">
+        <button id="play" class="on">Pause</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div class="btns">
+        <button id="p1">Alternating peaks</button>
+        <button id="p2">Spring and neap</button>
+        <button id="p3">Calm sea</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="psum" checked> Phasor sum</label>
+      <div class="key">The height of each pulley is the vertical part of its wheel's phasor, <i>A</i>&thinsp;sin(<i>&omega;t</i> + <i>&phi;</i>). The cord goes over both pulleys, so the pen moves by twice their sum. The paper moves to the left, so the newest part of the trace is at the pen.<br>
+        Compare Optics f2f, Fig. 3.2.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const a1 = $('a1'), a2 = $('a2'), rt = $('rt'), ph = $('ph'), play = $('play'), psum = $('psum');
+  const CYAN = '#00FFFF', YELLOW = '#FFE000', INK = '#fff', GREY = 'rgba(255,255,255,.55)', RED = '#ff3030';
+  const W1 = 2 * Math.PI / 4;            // wheel 1 turns once every 4 s
+  const SPAN = 3 * 4;                    // the paper shows three turns of wheel 1
+  let t = 0, playing = true, last = 0, W = 640, H = 430;
+
+  const deg = v => v * Math.PI / 180;
+  const P = () => ({ A1: +a1.value, A2: +a2.value, w2: W1 * +rt.value, p2: deg(+ph.value) });
+  const th1 = (tt) => W1 * tt + Math.PI / 2;                      // both start at the top: the phasors point up at t = 0
+  const th2 = (tt, p) => p.w2 * tt + Math.PI / 2 + p.p2;
+  const sumAt = (tt, p) => p.A1 * Math.sin(th1(tt)) + p.A2 * Math.sin(th2(tt, p));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 880)); H = Math.round(W / 1.45);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(240, h); W = Math.round(H * 1.45); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+
+  function circle(x, y, r, stroke, fill, lw = 1.5){
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+  function arrowHead(x, y, ang, size, col){
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y);
+    ctx.lineTo(x - size * Math.cos(ang - .4), y - size * Math.sin(ang - .4));
+    ctx.lineTo(x - size * Math.cos(ang + .4), y - size * Math.sin(ang + .4)); ctx.closePath(); ctx.fill();
+  }
+
+  function draw(){
+    const p = P(), k = .075 * H, r = .022 * H;             // k: pixels per unit amplitude; r: pulley radius
+    const fs = Math.max(12, H * .036), SERIF = '"STIX Two Text","Times New Roman",Times,serif';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // ---- positions ----
+    const wheels = [
+      { x: .56 * W, A: p.A1, th: th1(t), col: CYAN, w: W1 },
+      { x: .80 * W, A: p.A2, th: th2(t, p), col: YELLOW, w: p.w2 }];
+    const yW = .82 * H, yM = .22 * H, yF = .37 * H, yTop = .10 * H;
+    for (const w of wheels) { w.pin = [w.x + w.A * k * Math.cos(w.th), yW - w.A * k * Math.sin(w.th)]; w.my = yM - w.A * k * Math.sin(w.th); }
+    const xPen = .33 * W, yPen0 = .43 * H, yPen = yPen0 - 2 * k * sumAt(t, p);
+    // ---- the paper, with the trace drawn back in time from the pen ----
+    const bx0 = .03 * W, by0 = .1 * H, by1 = .76 * H;
+    ctx.fillStyle = '#151515'; ctx.fillRect(bx0, by0, xPen - bx0, by1 - by0);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.strokeRect(bx0, by0, xPen - bx0, by1 - by0);
+    ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(bx0, yPen0); ctx.lineTo(xPen, yPen0); ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); ctx.beginPath(); ctx.rect(bx0, by0, xPen - bx0, by1 - by0); ctx.clip();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.beginPath();
+    // the paper shows three turns of wheel 1, or more than one beat when the two speeds are close
+    const dw = Math.abs(p.w2 - W1), span = dw > 1e-6 && dw < .35 * W1 ? Math.min(90, 1.25 * 2 * Math.PI / dw) : SPAN;
+    const n = Math.round(400 * span / SPAN);
+    for (let i = 0; i <= n; i++) {
+      const dt = i / n * span, x = xPen - dt / span * (xPen - bx0), y = yPen0 - 2 * k * sumAt(t - dt, p);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke(); ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText('← paper', bx0 + 6, by1 - 8);
+    // ---- the cord: pen, over the top pulley, under F1, over M1, under F2, over M2, down to the anchor ----
+    const top = [xPen + r, yTop + r], F1 = [.45 * W, yF], F2 = [.68 * W, yF], anchor = [.90 * W, yF + .02 * H];
+    const M1 = [wheels[0].x, wheels[0].my], M2 = [wheels[1].x, wheels[1].my];
+    ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.moveTo(xPen, yPen); ctx.lineTo(top[0] - r, top[1]);
+    ctx.arc(top[0], top[1], r, Math.PI, 0);                        // over the top
+    ctx.lineTo(F1[0] - r, F1[1]); ctx.arc(F1[0], F1[1], r, Math.PI, 0, true);   // under
+    ctx.lineTo(M1[0] - r, M1[1]); ctx.arc(M1[0], M1[1], r, Math.PI, 0);         // over
+    ctx.lineTo(F2[0] - r, F2[1]); ctx.arc(F2[0], F2[1], r, Math.PI, 0, true);   // under
+    ctx.lineTo(M2[0] - r, M2[1]); ctx.arc(M2[0], M2[1], r, Math.PI, 0);         // over
+    ctx.lineTo(anchor[0], anchor[1]); ctx.stroke();
+    ctx.fillStyle = '#aaa'; ctx.fillRect(anchor[0] - 6, anchor[1], 12, 4);
+    // fixed pulleys
+    for (const q of [top, F1, F2]) { circle(q[0], q[1], r, '#bbb', '#000'); circle(q[0], q[1], 2, null, '#bbb'); }
+    // ---- wheels, yokes, rods, guides and moving pulleys ----
+    for (const w of wheels) {
+      const R = Math.max(w.A * k, 4);
+      // guide for the rod near the pulley
+      ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1;
+      ctx.strokeRect(w.x - 4, yM - k - r * 1.3, 8, 2 * k + r * 2.6);
+      // the slotted yoke: a horizontal bar the pin slides in, carrying the rod
+      ctx.strokeStyle = '#999'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(w.x - k * 1.15, w.pin[1] - 4, 2.3 * k, 8);
+      ctx.strokeStyle = '#ccc'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(w.x, w.pin[1] - 4); ctx.lineTo(w.x, w.my); ctx.stroke();
+      // the wheel and its arm: a phasor
+      circle(w.x, yW, R + 3, w.col, 'rgba(255,255,255,.05)', 2);
+      ctx.strokeStyle = w.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(w.x, yW); ctx.lineTo(w.pin[0], w.pin[1]); ctx.stroke();
+      circle(w.pin[0], w.pin[1], 4, null, '#fff'); circle(w.x, yW, 3, null, w.col);
+      // a turning arrow beside the wheel
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.3; ctx.beginPath();
+      const ra = R + 10, a0 = Math.PI * .65, a1_ = Math.PI * .95;
+      ctx.arc(w.x, yW, ra, -a0, -a1_, true); ctx.stroke();
+      arrowHead(w.x + ra * Math.cos(a1_), yW - ra * Math.sin(a1_), Math.PI * .45 + Math.PI, 7, 'rgba(255,255,255,.6)');
+      // moving pulley
+      circle(w.x, w.my, r, w.col, '#000', 2); circle(w.x, w.my, 2, null, w.col);
+    }
+    // the pen
+    circle(xPen, yPen, 5, null, RED);
+    // labels
+    ctx.fillStyle = INK; ctx.font = `${fs}px ${SERIF}`; ctx.textAlign = 'center';
+    ctx.fillText('1', wheels[0].x, yW + k + fs * 1.6); ctx.fillText('2', wheels[1].x, yW + k + fs * 1.6);
+    // ---- the phasor sum, bottom left: phasor 2 added to the tip of phasor 1 ----
+    if (psum.checked) {
+      const cx = .15 * W, cy = .885 * H, s = .065 * H;
+      ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx - 2.2 * s, cy); ctx.lineTo(cx + 2.2 * s, cy); ctx.stroke();
+      const e1 = [cx + p.A1 * s * Math.cos(wheels[0].th), cy - p.A1 * s * Math.sin(wheels[0].th)];
+      const e2 = [e1[0] + p.A2 * s * Math.cos(wheels[1].th), e1[1] - p.A2 * s * Math.sin(wheels[1].th)];
+      const seg = (a, b, c, lw) => { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); arrowHead(b[0], b[1], Math.atan2(b[1] - a[1], b[0] - a[0]), 7, c); };
+      seg([cx, cy], e1, CYAN, 2.5); seg(e1, e2, YELLOW, 2.5); seg([cx, cy], e2, INK, 1.5);
+      ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(255,90,90,.9)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(e2[0], e2[1]); ctx.lineTo(cx + 2.6 * s, e2[1]); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.textAlign = 'left';
+      ctx.fillText('phasor sum', cx + 2.7 * s, cy + fs * .3);
+    }
+  }
+
+  function readouts(){
+    $('a1v').textContent = (+a1.value).toFixed(2); $('a2v').textContent = (+a2.value).toFixed(2);
+    $('rtv').textContent = (+rt.value).toFixed(2);
+    const v = +ph.value; $('phv').textContent = (v < 0 ? '−' : '') + Math.abs(v) + '°';
+  }
+  function frame(ts){
+    if (!playing) return;
+    if (last) t += Math.min(.1, (ts - last) / 1000);
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } else draw(); }
+  play.addEventListener('click', () => setPlaying(!playing));
+  const preset = (A1, A2, r, f) => { a1.value = A1; a2.value = A2; rt.value = r; ph.value = f; readouts(); draw(); };
+  $('p1').addEventListener('click', () => preset(1, .6, 2, 0));
+  $('p2').addEventListener('click', () => preset(1, .5, 1.1, 0));
+  $('p3').addEventListener('click', () => preset(1, 1, 1, 180));
+  $('reset').addEventListener('click', () => { t = 0; preset(1, .6, 2, 0); setPlaying(true); });
+  [a1, a2, rt, ph].forEach(e => e.addEventListener('input', () => { readouts(); draw(); }));
+  psum.addEventListener('change', draw);
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  readouts(); layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>

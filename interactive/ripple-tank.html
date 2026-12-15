@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A ripple tank: two sources</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+  .side{flex:0 0 260px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A ripple tank: two sources</h1>
+    <span class="sub">Two dippers bob up and down together on a water surface. Their circular waves overlap: where crest meets crest the water moves strongly, where crest meets trough it stays still.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Simulated ripple tank with two oscillating sources and their interference pattern"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="sd"><span>separation <i>d</i></span><span class="val" id="sdv"></span></label>
+        <input id="sd" type="range" min="0.5" max="6" step="0.25" value="3">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="wl"><span>wavelength <i>&lambda;</i></span><span class="val" id="wlv"></span></label>
+        <input id="wl" type="range" min="10" max="24" step="1" value="14">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="ph"><span>phase difference</span><span class="val" id="phv"></span></label>
+        <input id="ph" type="range" min="0" max="180" step="15" value="0">
+      </div>
+      <div class="btns">
+        <button id="play" class="on">Pause</button>
+        <button id="reset">Restart</button>
+        <button id="one">One source</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="avg"> Time average (what light would show)</label>
+      <label class="tg"><input type="checkbox" id="nodes"> Mark where the waves cancel</label>
+      <div class="key">Bright: wave crests, dark: troughs, as in a ripple tank lit from above with white light. The separation is in wavelengths; the wavelength slider changes the frequency of the dippers (the scale bar is fixed).<br>
+        <b>Time average:</b> the mean of the squared height. Lines of no motion are dark; this is what we see for light, whose oscillations are far too fast to follow.<br>
+        Compare Optics f2f, Fig. 3.1.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const sd = $('sd'), wl = $('wl'), ph = $('ph'), play = $('play'), avgB = $('avg'), nodesB = $('nodes');
+  // grid: the wave equation, leapfrog in time; c dt / dx = 0.5
+  const GX = 480, GY = 330, C2 = .25, SP = 70, XS = 104;      // size, Courant number squared, sponge width, source column
+  let u = new Float32Array(GX * GY), uo = new Float32Array(GX * GY), un = new Float32Array(GX * GY);
+  const A2 = new Float32Array(GX * GY);                       // running mean of u^2
+  const damp = new Float32Array(GX * GY);
+  for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+    const e = Math.min(i, j, GX - 1 - i, GY - 1 - j), s = e < SP ? Math.pow((SP - e) / SP, 3) * .05 : 0;
+    damp[j * GX + i] = s;
+  }
+  const off = document.createElement('canvas'); off.width = GX; off.height = GY;
+  const octx = off.getContext('2d'), img = octx.createImageData(GX, GY);
+  let step = 0, playing = true, single = false, W = 640, H = 427;
+
+  const lam = () => +wl.value;                                 // wavelength in cells
+  const omega = () => 2 * Math.PI * Math.sqrt(C2) / lam();     // per time step
+  function sources(){
+    const d = +sd.value * lam(), y0 = GY / 2;
+    return single ? [[XS, y0, 0]] : [[XS, y0 - d / 2, 0], [XS, y0 + d / 2, +ph.value * Math.PI / 180]];
+  }
+  // start again, and run on until the waves fill the tank, so the pattern is there at once
+  function restart(){ u.fill(0); uo.fill(0); un.fill(0); A2.fill(0); step = 0; advance(Math.round(1.25 * GX / Math.sqrt(C2))); }
+
+  function advance(n){
+    const w = omega(), src = sources(), rs = 2.2;
+    for (let s = 0; s < n; s++) {
+      for (let j = 1; j < GY - 1; j++) {
+        const r = j * GX;
+        for (let i = 1; i < GX - 1; i++) {
+          const k = r + i;
+          const lap = u[k - 1] + u[k + 1] + u[k - GX] + u[k + GX] - 4 * u[k];
+          un[k] = (2 * u[k] - uo[k] + C2 * lap) * (1 - damp[k]) - damp[k] * 0;
+        }
+      }
+      // the dippers: a force pushing the water up and down in a small region, after a gentle start
+      const ramp = Math.min(1, step / (3 * 2 * Math.PI / w));
+      for (const [sx, sy, p] of src) {
+        const v = ramp * Math.sin(w * step - p);
+        for (let j = Math.floor(sy - rs); j <= Math.ceil(sy + rs); j++) for (let i = Math.floor(sx - rs); i <= Math.ceil(sx + rs); i++) {
+          const q = ((i - sx) ** 2 + (j - sy) ** 2) / (rs * rs);
+          if (q <= 2.5 && j > 0 && j < GY - 1) un[j * GX + i] += .12 * v * Math.exp(-q);   // a soft source: it pushes the water but does not block waves
+        }
+      }
+      const t = uo; uo = u; u = un; un = t;
+      step++;
+      const a = 1 / (6 * lam() / Math.sqrt(C2));                // average over about six periods
+      for (let k = 0; k < GX * GY; k++) A2[k] += a * (u[k] * u[k] - A2[k]);
+    }
+  }
+
+  function draw(){
+    const d = img.data, avg = avgB.checked;
+    for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) {
+      const k = j * GX + i, p = 4 * k;
+      // amplitude falls as 1/sqrt(r): scale up with distance from the sources so the far field shows too
+      const r = Math.max(1, Math.hypot(i - XS, j - GY / 2) / lam()), g = Math.sqrt(r) * .9;
+      let v;
+      if (avg) v = 255 * Math.min(1, Math.sqrt(A2[k]) * g * 1.4);
+      else v = 255 * (.5 + .5 * Math.tanh(1.6 * u[k] * g));
+      d[p] = d[p + 1] = d[p + 2] = v; d[p + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    // show the tank without its absorbing border
+    const b = SP - 8;
+    ctx.drawImage(off, b, b, GX - 2 * b, GY - 2 * b, 0, 0, W, H);
+    const sx = W / (GX - 2 * b), sy = H / (GY - 2 * b), X = i => (i - b) * sx, Y = j => (j - b) * sy;
+    if (nodesB.checked && !single) {
+      // lines where the path difference is a half-integer number of wavelengths (plus the phase difference)
+      const src = sources(), L = lam(), dph = +ph.value / 360;
+      ctx.strokeStyle = 'rgba(255,60,60,.85)'; ctx.lineWidth = 1.3; ctx.setLineDash([5, 4]);
+      for (let m = -20; m <= 20; m++) {
+        const D = (m + .5 - dph) * L;                       // r1 - r2 = D, with source 1 above
+        if (Math.abs(D) >= Math.abs(src[1][1] - src[0][1])) continue;
+        ctx.beginPath(); let started = false;
+        for (let j = b; j <= GY - b; j += .5) {
+          // solve r1 - r2 = D along the row j by bisection in i
+          let lo = XS, hi = GX - b; const f = i => Math.hypot(i - src[0][0], j - src[0][1]) - Math.hypot(i - src[1][0], j - src[1][1]) - D;
+          if (f(lo) * f(hi) > 0) { started = false; continue; }
+          for (let it = 0; it < 30; it++) { const mi = (lo + hi) / 2; if (f(lo) * f(mi) <= 0) hi = mi; else lo = mi; }
+          const x = X((lo + hi) / 2), y = Y(j);
+          if (started) ctx.lineTo(x, y); else { ctx.moveTo(x, y); started = true; }
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+    // the dippers
+    for (const [x, y] of sources()) { ctx.fillStyle = '#e33'; ctx.beginPath(); ctx.arc(X(x), Y(y), Math.max(4, 2.2 * sx), 0, 2 * Math.PI); ctx.fill(); }
+    // scale bar: one wavelength
+    const fs = Math.max(12, H * .04);
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(W - 24 - lam() * sx - 8, H - 46, lam() * sx + 16, 38);
+    ctx.fillStyle = '#fff'; ctx.fillRect(W - 24 - lam() * sx, H - 18, lam() * sx, 3);
+    ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.textAlign = 'center';
+    ctx.fillText('λ', W - 24 - lam() * sx / 2, H - 24);
+  }
+
+  function readouts(){
+    $('sdv').innerHTML = (+sd.value).toFixed(2) + '&thinsp;<i>&lambda;</i>';
+    $('wlv').innerHTML = (lam() / (GX - 2 * (SP - 8)) * 100).toFixed(1) + '% of the width';
+    $('phv').textContent = (+ph.value) + '°';
+    $('one').classList.toggle('on', single);
+  }
+  // 60 time steps a second, whatever the screen's frame rate: about two periods a second
+  const RATE = 60;
+  let lastT = 0, acc = 0;
+  function frame(ts){
+    if (!playing) return;
+    if (lastT) acc += Math.min(.1, (ts - lastT) / 1000) * RATE;
+    lastT = ts;
+    const n = Math.floor(acc); acc -= n;
+    if (n) { advance(n); draw(); }
+    requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { lastT = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  $('reset').addEventListener('click', () => { restart(); draw(); });
+  $('one').addEventListener('click', () => { single = !single; readouts(); restart(); draw(); });
+  [sd, ph].forEach(e => e.addEventListener('input', () => { readouts(); draw(); }));
+  wl.addEventListener('input', readouts);
+  wl.addEventListener('change', () => { restart(); draw(); });          // a new frequency: start the tank again when the slider is let go
+  [avgB, nodesB].forEach(e => e.addEventListener('change', draw));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    const asp = (GX - 2 * (SP - 8)) / (GY - 2 * (SP - 8));
+    W = Math.max(280, Math.min(w, 880)); H = Math.round(W / asp);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(200, h); W = Math.round(H * asp); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  readouts(); restart(); layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>

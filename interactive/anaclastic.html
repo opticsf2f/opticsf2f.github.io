@@ -66,7 +66,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       </div>
       <div class="ctl">
         <label class="sl" for="ww"><span>beam half-width</span><span class="val" id="wwv"></span></label>
-        <input id="ww" type="range" min="2" max="7" step="0.25" value="6.5">
+        <input id="ww" type="range" min="4" max="16" step="0.5" value="15">
       </div>
       <div class="ctl readout" id="ro"></div>
       <div class="btns">
@@ -76,7 +76,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       <label class="tg"><input type="checkbox" id="inten"> Intensity |<span class="m">&#x2130;</span>|<sup>2</sup> <span style="color:#9A7A00">(yellow)</span></label>
       <label class="tg"><input type="checkbox" id="rays"> Rays</label>
       <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0. Grey: the glass, <i>n</i> = 1.5.<br>
-        The first surface is a conic of radius 8&lambda; at its vertex: <i>K</i> = 0 is a sphere, &minus;1 &lt; <i>K</i> &lt; 0 an ellipse, <i>K</i> = &minus;1 a parabola. The second surface is a sphere centred on the focus <span style="color:#fff;background:#000;padding:0 3px">+</span>, so the light leaves it at right angles and is not bent again. The perfect shape is the ellipse with <i>K</i> = &minus;1/<i>n</i><sup>2</sup> = &minus;0.44.<br>
+        The first surface is a conic of radius 18&lambda; at its vertex: <i>K</i> = 0 is a sphere, &minus;1 &lt; <i>K</i> &lt; 0 an ellipse, <i>K</i> = &minus;1 a parabola. The second surface is a sphere centred on the focus <span style="color:#fff;background:#000;padding:0 3px">+</span>, so the light leaves it at right angles and is not bent again. The perfect shape is the ellipse with <i>K</i> = &minus;1/<i>n</i><sup>2</sup> = &minus;0.44.<br>
         The field is computed wave-optically (beam propagation). Compare Optics f2f, Fig. 2.15.</div>
     </div>
   </div>
@@ -88,8 +88,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const cv = $('cv'), ctx = cv.getContext('2d');
   const kk = $('kk'), ww = $('ww'), play = $('play'), inten = $('inten'), raysB = $('rays');
   // grid, in wavelengths: z across the picture, x up it
-  const NX = 512, XH = 16, DX = 2 * XH / NX, ZL = 44, DZ = 1 / 16, NZ = Math.round(ZL / DZ);
-  const NG = 1.5, RV = 8, ZV = 3, F = NG * RV / (NG - 1), ZC = ZV + F, RHO = 11, AP = 7.4;   // lens
+  const NX = 512, XH = 32, DX = 2 * XH / NX, ZL = 96, DZ = 1 / 12, NZ = Math.round(ZL / DZ);
+  const NG = 1.5, RV = 18, ZV = 4, F = NG * RV / (NG - 1), ZC = ZV + F, RHO = 26, AP = 16.5;   // lens
   const KANA = -1 / (NG * NG);
   const getK = () => { const K = +kk.value; return Math.abs(K - KANA) < .006 ? KANA : K; };   // the slider steps by 0.01: snap to -1/n^2
   const ER = new Float32Array(NZ * NX), EI = new Float32Array(NZ * NX);
@@ -128,7 +128,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   }
   const [AR, AI] = propagator(1), [GR, GI] = propagator(NG);
   // absorbing edges, so that light leaving the top or bottom does not come back in at the other side
-  const MASK = Float64Array.from(xs, x => { const a = Math.abs(x); return a < XH - 3 ? 1 : Math.pow(Math.cos((a - XH + 3) / 3 * Math.PI / 2), .08); });
+  const MASK = Float64Array.from(xs, x => { const a = Math.abs(x); return a < XH - 4 ? 1 : Math.pow(Math.cos((a - XH + 4) / 4 * Math.PI / 2), .08); });
 
   // ---- the lens ----
   const sag = (x, K) => { const c = 1 / RV, q = 1 - (1 + K) * c * c * x * x; return c * x * x / (1 + Math.sqrt(Math.max(q, 0))); };
@@ -248,9 +248,9 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     ctx.moveTo(fx - a, fy); ctx.lineTo(fx + a, fy); ctx.moveTo(fx, fy - a); ctx.lineTo(fx, fy + a); ctx.stroke();
     // scale bar
     const fs = Math.max(12, Math.min(W, H) * .04);
-    ctx.fillStyle = '#fff'; ctx.fillRect(W - 14 - X(5), H - 16, X(5), 3);
+    ctx.fillStyle = '#fff'; ctx.fillRect(W - 14 - X(10), H - 16, X(10), 3);
     ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.textAlign = 'center';
-    ctx.fillText('5λ', W - 14 - X(5) / 2, H - 22);
+    ctx.fillText('10λ', W - 14 - X(10) / 2, H - 22);
     ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.textAlign = 'left';
     ctx.fillText('z →', 12, H - 14);
   }
@@ -308,7 +308,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   $('bell').addEventListener('click', () => setK(KANA.toFixed(2)));
   $('bpar').addEventListener('click', () => setK(-1));
   $('reset').addEventListener('click', () => {
-    kk.value = KANA.toFixed(2); ww.value = 6.5; tau = 0; playing = false; play.textContent = 'Play'; play.classList.remove('on');
+    kk.value = KANA.toFixed(2); ww.value = 15; tau = 0; playing = false; play.textContent = 'Play'; play.classList.remove('on');
     inten.checked = false; raysB.checked = false; schedule();
   });
   [kk, ww].forEach(e => e.addEventListener('input', schedule));
