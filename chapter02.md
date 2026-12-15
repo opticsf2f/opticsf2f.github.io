@@ -16,6 +16,22 @@ where $\rho$ is the distance from the axis and $K$ is the conic constant: $K = 0
 
 **Try:** start with the ellipse and turn on **Rays**: every ray passes through the focus, and the wave fronts after the lens are circles centred on it. Press **Sphere**: the rays near the edge are bent too much and cross the axis about $5\lambda$ before the focus, and the light spreads into a bright, curved caustic instead of a single spot. Press **Parabola**: now the edge rays are bent too little and cross beyond the focus. Make the beam narrower: the error shrinks quickly, because near the axis all three shapes are almost the same. Turn on **Intensity** to see where the light is brightest.
 
+## Ideal and real lenses
+
+An ideal thin lens multiplies the field by a phase that depends quadratically on the distance $\rho$ from the axis (Optics f2f, eqn (2.48)):
+
+$$
+E^{(L)} = E^{(0)}\,\mathrm{e}^{-\mathrm{i}k\rho^2/2f}\,.
+$$
+
+This turns a plane wave into a spherical wave converging on the focus at $z = f$, and a spherical wave diverging from $z = -f$ into a plane wave (Fig. 2.17). More generally it turns a wave diverging from a point at $z = -s_1$ into one converging on an image at $z = s_2$, with $1/s_1 + 1/s_2 = 1/f$ (Fig. 2.18).
+
+A real lens is a piece of glass with spherical surfaces, and it is only ideal near the axis. In the figure, the white lines are the wave fronts the ideal thin lens would give, and the colour behind them is the wave computed through a real glass lens. The lens is biconvex, with both surfaces of radius $R$, so its thin-lens focal length is $f = R/[2(n - 1)] = R$ for $n = 1.5$. Making $R$ smaller makes the lens stronger, but also thicker and more strongly curved at its edges.
+
+<iframe src="lens.html" title="Ideal and real lenses: focusing, collimation and imaging, with the ideal thin-lens wave fronts drawn over the wave through a real glass lens" style="width:100%; height:760px; border:0"></iframe>
+
+**Try:** start with a weak lens (curvature slider to the left). In all three modes, **Focus**, **Collimate** and **Image**, the colours follow the white lines: the real lens behaves like the ideal one. Now increase the curvature. The real wave fronts after the lens stop being circles, and the light no longer meets at a single point. Turn on **Rays**: the rays near the edge of the lens are bent too much and cross the axis too early (spherical aberration). Rays near the axis cross a little beyond $f$, because the lens is no longer thin. In **Collimate**, the light leaving a strong lens is no longer a plane wave: its edges converge.
+
 ## Python code
 
 The Python code for this chapter is in the [Code Book, Chapter 2](https://opticsf2f.github.io/Opticsf2f_CodeBook/Chapter2.html).
