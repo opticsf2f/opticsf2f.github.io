@@ -1,6 +1,7 @@
 # Book settings: https://jupyterbook.org/customize/config.html
 title: Optics f2f
 author: C. S. Adams and I. G. Hughes
+logo: _static/Cover.png
 
 exclude_patterns: [.venv, _build, CLAUDE.md, "interactive/**", "**.ipynb_checkpoints", .DS_Store]
 
