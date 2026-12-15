@@ -81,7 +81,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         <button id="p3">Calm sea</button>
       </div>
       <label class="tg"><input type="checkbox" id="psum" checked> Phasor sum</label>
-      <div class="key">The height of each pulley is the vertical part of its wheel's phasor, <i>A</i>&thinsp;sin(<i>&omega;t</i> + <i>&phi;</i>). The cord goes over both pulleys, so the pen moves by twice their sum. The paper moves to the left, so the newest part of the trace is at the pen.<br>
+      <div class="key">The height of each pulley is the vertical part of its wheel's phasor, <i>A</i>&thinsp;sin(<i>&omega;t</i> + <i>&phi;</i>). The cord is tied at the right and runs straight up and down at each moving pulley, so raising a pulley takes up twice as much cord, and the pen moves by twice the sum. The reddish stripes are painted on the cord: watch them run over the pulleys as the cord is taken up and let out. The paper moves to the left, so the newest part of the trace is at the pen.<br>
         Compare Optics f2f, Fig. 3.2.</div>
     </div>
   </div>
@@ -136,7 +136,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     const wheels = [
       { x: .56 * W, A: p.A1, th: th1(t), col: CYAN, w: W1 },
       { x: .80 * W, A: p.A2, th: th2(t, p), col: YELLOW, w: p.w2 }];
-    const yW = .82 * H, yM = .22 * H, yF = .37 * H, yTop = .10 * H;
+    const yW = .82 * H, yM = .22 * H, yF = .40 * H, yTop = .10 * H;
     for (const w of wheels) { w.pin = [w.x + w.A * k * Math.cos(w.th), yW - w.A * k * Math.sin(w.th)]; w.my = yM - w.A * k * Math.sin(w.th); }
     const xPen = .33 * W, yPen0 = .43 * H, yPen = yPen0 - 2 * k * sumAt(t, p);
     // ---- the paper, with the trace drawn back in time from the pen ----
@@ -157,20 +157,6 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     ctx.stroke(); ctx.restore();
     ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.textAlign = 'left';
     ctx.fillText('← paper', bx0 + 6, by1 - 8);
-    // ---- the cord: pen, over the top pulley, under F1, over M1, under F2, over M2, down to the anchor ----
-    const top = [xPen + r, yTop + r], F1 = [.45 * W, yF], F2 = [.68 * W, yF], anchor = [.90 * W, yF + .02 * H];
-    const M1 = [wheels[0].x, wheels[0].my], M2 = [wheels[1].x, wheels[1].my];
-    ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1.6; ctx.beginPath();
-    ctx.moveTo(xPen, yPen); ctx.lineTo(top[0] - r, top[1]);
-    ctx.arc(top[0], top[1], r, Math.PI, 0);                        // over the top
-    ctx.lineTo(F1[0] - r, F1[1]); ctx.arc(F1[0], F1[1], r, Math.PI, 0, true);   // under
-    ctx.lineTo(M1[0] - r, M1[1]); ctx.arc(M1[0], M1[1], r, Math.PI, 0);         // over
-    ctx.lineTo(F2[0] - r, F2[1]); ctx.arc(F2[0], F2[1], r, Math.PI, 0, true);   // under
-    ctx.lineTo(M2[0] - r, M2[1]); ctx.arc(M2[0], M2[1], r, Math.PI, 0);         // over
-    ctx.lineTo(anchor[0], anchor[1]); ctx.stroke();
-    ctx.fillStyle = '#aaa'; ctx.fillRect(anchor[0] - 6, anchor[1], 12, 4);
-    // fixed pulleys
-    for (const q of [top, F1, F2]) { circle(q[0], q[1], r, '#bbb', '#000'); circle(q[0], q[1], 2, null, '#bbb'); }
     // ---- wheels, yokes, rods, guides and moving pulleys ----
     for (const w of wheels) {
       const R = Math.max(w.A * k, 4);
@@ -194,6 +180,30 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       // moving pulley
       circle(w.x, w.my, r, w.col, '#000', 2); circle(w.x, w.my, 2, null, w.col);
     }
+    // ---- the cord ----
+    // Laid out as in Kelvin's machine: at each moving pulley the cord runs straight up and down, so raising a
+    // pulley by y takes up 2y of cord and the pen rises by 2y. The cord is fixed at the anchor (right); its
+    // stripes are painted on it, counted from the anchor, so they move with the cord.
+    const M1 = [wheels[0].x, wheels[0].my], M2 = [wheels[1].x, wheels[1].my];
+    const T = [xPen + r, yTop + r], F1 = [M1[0] - 2 * r, yF], F2 = [M1[0] + 2 * r, yF], F3 = [M2[0] - 2 * r, yF];
+    const anchor = [M2[0] + r, yF + .03 * H];
+    const pts = [];
+    const L = (x, y) => pts.push([x, y]);
+    const arc = (c, a0, a1) => { for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; L(c[0] + r * Math.cos(a), c[1] - r * Math.sin(a)); } };
+    L(anchor[0], anchor[1]);
+    L(M2[0] + r, M2[1]); arc(M2, 0, Math.PI);                  // up, and over moving pulley 2
+    L(F3[0] + r, F3[1]); arc(F3, 0, -Math.PI / 2);              // down, and a quarter turn under F3
+    L(F2[0], F2[1] + r); arc(F2, -Math.PI / 2, -Math.PI);       // along the bottom, and up round F2
+    L(M1[0] + r, M1[1]); arc(M1, 0, Math.PI);                  // up, and over moving pulley 1
+    L(F1[0] + r, F1[1]); arc(F1, 0, -Math.PI);                  // down, and under F1
+    L(T[0] + r, T[1]); arc(T, 0, Math.PI);                     // across to the top pulley, and over it
+    L(xPen, yPen);                                              // down to the pen
+    for (const q of [T, F1, F2, F3]) { circle(q[0], q[1], r, '#bbb', '#000'); circle(q[0], q[1], 2, null, '#bbb'); }
+    ctx.fillStyle = '#aaa'; ctx.fillRect(anchor[0] - 7, anchor[1], 14, 4);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+    ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+    ctx.strokeStyle = '#9a9a9a'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.setLineDash([7, 7]); ctx.lineDashOffset = 0; ctx.strokeStyle = '#a0625c'; ctx.stroke(); ctx.setLineDash([]);
     // the pen
     circle(xPen, yPen, 5, null, RED);
     // labels
