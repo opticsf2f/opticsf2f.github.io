@@ -67,13 +67,17 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       <div class="btns">
         <button id="play">Play</button>
         <button id="normal">&theta; = 0</button>
+        <button id="t45">&theta; = 45&deg;</button>
         <button id="reset">Reset</button>
       </div>
       <label class="tg"><input type="checkbox" id="map" checked> Colour map of Re&thinsp;<span class="m">&#x2130;</span></label>
-      <label class="tg"><input type="checkbox" id="showf"> Show the field along <i>x</i></label>
+      <label class="tg"><input type="checkbox" id="fx" checked> Field along <i>x</i> <span style="color:#1E7B3A">(green)</span></label>
+      <label class="tg"><input type="checkbox" id="fz" checked> Field along <i>z</i> <span style="color:#C25E00">(orange)</span></label>
+      <label class="tg"><input type="checkbox" id="showf"> Show the formulas</label>
       <div class="formula" id="formula" hidden></div>
       <div class="key"><span class="sw" style="background:#BE1E2D"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00AEEF"></span>Re&thinsp;&#x2130; &lt; 0<br>
-        Grey lines: wave crests, one wavelength &lambda; apart. <b style="color:#1E7B3A">Green curve:</b> Re[&#x2130;] along the <i>x</i> axis (<i>z</i> = 0), plotted sideways: its sideways scale is field, not distance.</div>
+        Grey lines: wave crests, one wavelength &lambda; apart. <b style="color:#1E7B3A">Green:</b> Re[&#x2130;] along the <i>x</i> axis (<i>z</i> = 0), plotted sideways. <b style="color:#C25E00">Orange:</b> Re[&#x2130;] along the <i>z</i> axis (<i>x</i> = 0), plotted upwards. For both, the displacement is field, not distance.<br>
+        <b>Top right:</b> the phasor of the field at the origin, &#x2130;(0, 0, <i>t</i>)/<i>E</i><sub>0</sub> = e<sup>i(<i>&phi;</i><sub>0</sub> &minus; <i>&omega;t</i>)</sup>. Its angle is the phase; its projection on the real axis is the colour at the origin.</div>
     </div>
   </div>
 </main>
@@ -82,8 +86,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const EMB = document.documentElement.classList.contains('embedded');
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
-  const th = $('th'), ph = $('ph'), play = $('play'), mapBox = $('map'), showf = $('showf'), formula = $('formula');
-  const RED = [190, 30, 45], BLUE = [0, 174, 239], INK = '#002A41', GREY = '#8a8f94', PURPLE = '#68246D', GREEN = '#1E7B3A';
+  const th = $('th'), ph = $('ph'), play = $('play'), mapBox = $('map'), showf = $('showf'), formula = $('formula'), fxB = $('fx'), fzB = $('fz');
+  const RED = [190, 30, 45], BLUE = [0, 174, 239], INK = '#002A41', GREY = '#8a8f94', PURPLE = '#68246D', GREEN = '#1E7B3A', ORANGE = '#C25E00';
   const L = 2.4;               // half-width of the picture, in wavelengths
   let tau = 0, playing = false, last = 0, size = 400;
   const off = document.createElement('canvas'), N = 180;   // the colour map, drawn small and scaled up
@@ -152,6 +156,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     arrow(cx, size - 8, cx, 10, INK, 1.5, 9);
     ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`;
     ctx.textAlign = 'right'; ctx.fillText('x', cx - 10, 10 + fs);
+    if (fzB.checked) { const xw = ctx.measureText('x').width; ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`;
+      ctx.fillStyle = ORANGE; ctx.fillText('Re[\u2130], ', cx - 10 - xw, 10 + fs); ctx.fillStyle = INK; }
     // theta: arc between -z and the reversed direction of travel
     const r = .55 * s;
     ctx.lineWidth = 1.3; ctx.beginPath();
@@ -180,16 +186,40 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     // the field along x: Re E(x, 0) = cos(2pi x sin t + phi0 - tau), drawn sideways on the x axis.
     // Its sideways direction is a field, not a distance: it has its own colour and its own label, Re[E].
     const A = .38;                                    // amplitude of the curve, in wavelengths of the picture
-    ctx.strokeStyle = GREEN; ctx.lineWidth = 2.8; ctx.beginPath();
-    for (let j = 0; j <= 400; j++) {
-      const x = -L + j / 400 * 2 * L;
-      const v = Math.cos(2 * Math.PI * x * kx + p0 - tau);
-      if (j) ctx.lineTo(X(v * A), Y(x)); else ctx.moveTo(X(v * A), Y(x));
+    if (fzB.checked) {                                // the field along z: Re E(0, z) = cos(2pi z cos t + phi0 - tau), drawn upwards
+      ctx.strokeStyle = ORANGE; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let j = 0; j <= 400; j++) {
+        const z = -L + j / 400 * 2 * L, v = Math.cos(2 * Math.PI * z * kz + p0 - tau);
+        if (j) ctx.lineTo(X(z), Y(v * A)); else ctx.moveTo(X(z), Y(v * A));
+      }
+      ctx.stroke();
     }
-    ctx.stroke();
+    if (fxB.checked) {
+      ctx.strokeStyle = GREEN; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let j = 0; j <= 400; j++) {
+        const x = -L + j / 400 * 2 * L;
+        const v = Math.cos(2 * Math.PI * x * kx + p0 - tau);
+        if (j) ctx.lineTo(X(v * A), Y(x)); else ctx.moveTo(X(v * A), Y(x));
+      }
+      ctx.stroke();
+    }
+    // the phasor of the field at the origin, top right: e^{i(phi0 - omega t)}
+    { const R = size * .085, pcx = size - R - 14, pcy = R + 14, a = p0 - tau;
+      ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.arc(pcx, pcy, R * 1.35, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = GREY; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pcx - R * 1.2, pcy); ctx.lineTo(pcx + R * 1.2, pcy); ctx.moveTo(pcx, pcy - R * 1.2); ctx.lineTo(pcx, pcy + R * 1.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pcx, pcy, R, 0, 2 * Math.PI); ctx.stroke();
+      ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(pcx + R * Math.cos(a), pcy - R * Math.sin(a)); ctx.lineTo(pcx + R * Math.cos(a), pcy); ctx.stroke(); ctx.setLineDash([]);
+      arrow(pcx, pcy, pcx + R * Math.cos(a), pcy - R * Math.sin(a), PURPLE, 2.5, Math.max(8, R * .3));
+      const v = Math.cos(a), c = v > 0 ? RED : BLUE;
+      ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.beginPath(); ctx.arc(pcx + R * v, pcy, Math.max(3, R * .09), 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = `${fs * .62}px "STIX Two Text","Times New Roman",Times,serif`;
+      ctx.fillText('Re', pcx + R * 1.05, pcy + fs * .55); ctx.fillText('Im', pcx + fs * .5, pcy - R * 1.05);
+      ctx.fillText('phasor at the origin', pcx, pcy + R * 1.35 + fs * .7);
+    }
     ctx.fillStyle = GREEN; ctx.textAlign = 'right';
     ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`;
-    const lab = ', Re[\u2130]', wl = ctx.measureText(lab).width;
+    const lab = fxB.checked ? ', Re[\u2130]' : '', wl = ctx.measureText(lab).width;
     ctx.fillText(lab, size - 12, cy - 10);
     ctx.fillStyle = INK; ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`;
     ctx.fillText('z', size - 14 - wl, cy - 10);
@@ -209,13 +239,17 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     const t = +th.value, p = +ph.value;
     $('thv').textContent = (t < 0 ? '−' : '') + Math.abs(t) + '°';
     $('phv').textContent = (p < 0 ? '−' : '') + Math.abs(p) + '°';
-    const sn = Math.sin(deg(t));
-    $('sf').innerHTML = 'Spatial frequency along <i>x</i>:<br><span class="m"><i>u</i> = sin&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(sn) + '/<i>&lambda;</i></span><br>' +
-      'Period along <i>x</i>: ' + (Math.abs(sn) < 1e-3 ? '&infin;' : '<span class="m">1/|<i>u</i>| = ' + fmt(1 / Math.abs(sn)) + '&thinsp;<i>&lambda;</i></span>');
+    const sn = Math.sin(deg(t)), cs = Math.cos(deg(t));
+    const per = v => Math.abs(v) < 1e-3 ? '&infin;' : fmt(1 / Math.abs(v)) + '&thinsp;<i>&lambda;</i>';
+    $('sf').innerHTML = 'Spatial frequencies:<br>' +
+      '<span class="m" style="color:#1E7B3A">along <i>x</i>: <i>u</i> = sin&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(sn) + '/<i>&lambda;</i></span><br>' +
+      '<span class="m" style="color:#C25E00">along <i>z</i>: <i>w</i> = cos&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(cs) + '/<i>&lambda;</i></span><br>' +
+      'Periods: ' + per(sn) + ' along <i>x</i>, ' + per(cs) + ' along <i>z</i><br>' +
+      '<span class="m"><i>u</i><sup>2</sup> + <i>w</i><sup>2</sup> = 1/<i>&lambda;</i><sup>2</sup></span>' + (Math.abs(t) === 45 ? '; at 45&deg;, <i>u</i> = <i>w</i>' : '');
     formula.hidden = !showf.checked;
-    formula.innerHTML = 'Along <i>x</i> (<i>z</i> = 0, <i>t</i> = 0):<br><span class="m">&#x2130;/|&#x2130;<sub>0</sub>| = e<sup>i(<i>kx</i> sin&thinsp;<i>&theta;</i> + <i>&phi;</i><sub>0</sub>)</sup></span><br>' +
-      'sin&thinsp;<i>&theta;</i> = ' + fmt(sn) + '; repeats every ' +
-      (Math.abs(sn) < 1e-3 ? '&infin; (no variation along <i>x</i>)' : '<i>&lambda;</i>/|sin&thinsp;<i>&theta;</i>| = ' + fmt(1 / Math.abs(sn)) + '&thinsp;<i>&lambda;</i>');
+    formula.innerHTML = '<span class="m">&#x2130;/<i>E</i><sub>0</sub> = e<sup>i(2&pi;<i>ux</i> + 2&pi;<i>wz</i> + <i>&phi;</i><sub>0</sub> &minus; <i>&omega;t</i>)</sup></span><br>' +
+      'with 2&pi;<i>u</i> = <i>k</i> sin&thinsp;<i>&theta;</i>, 2&pi;<i>w</i> = <i>k</i> cos&thinsp;<i>&theta;</i>.<br>' +
+      'Along <i>x</i> (<i>z</i> = 0): e<sup>i(2&pi;<i>ux</i> + <i>&phi;</i><sub>0</sub>)</sup>; along <i>z</i> (<i>x</i> = 0): e<sup>i(2&pi;<i>wz</i> + <i>&phi;</i><sub>0</sub>)</sup>, at <i>t</i> = 0.';
   }
 
   function update(){ readouts(); draw(); }
@@ -229,11 +263,12 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     if (playing) { last = 0; requestAnimationFrame(frame); }
   });
   $('normal').addEventListener('click', () => { th.value = 0; update(); });
+  $('t45').addEventListener('click', () => { th.value = 45; update(); });
   $('reset').addEventListener('click', () => {
     th.value = 30; ph.value = 0; tau = 0; playing = false; play.textContent = 'Play'; play.classList.remove('on'); update();
   });
   [th, ph].forEach(el => el.addEventListener('input', update));
-  [mapBox, showf].forEach(el => el.addEventListener('change', update));
+  [mapBox, showf, fxB, fzB].forEach(el => el.addEventListener('change', update));
   let lastW = 0;
   window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
   try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}

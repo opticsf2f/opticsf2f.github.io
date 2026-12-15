@@ -16,11 +16,27 @@ $$
 
 The field repeats every $1/|u| = \lambda/|\sin\theta|$ along $x$. The number of cycles per unit length, $u$, is the **spatial frequency**. A wave travelling straight along $z$ has $u = 0$: the field is the same all the way across. The more the wave is tilted, the faster the field varies across $x$, up to $u = 1/\lambda$ for a wave travelling along $x$ itself.
 
+Along the $z$ axis ($x = 0$) the field also repeats, with spatial frequency
+
+$$
+w = \frac{\cos\theta}{\lambda},
+$$
+
+so the whole wave can be written $E = E_0\cos(2\pi u x + 2\pi w z - \omega t + \phi_0)$. Tilting the wave moves spatial frequency from $z$ to $x$, but the total is fixed:
+
+$$
+u^2 + w^2 = \frac{1}{\lambda^2}.
+$$
+
+Straight ahead, $w = 1/\lambda$ and $u = 0$; at $\theta = 45^\circ$, $u = w = 1/(\sqrt{2}\lambda)$.
+
 This is the link between direction and pattern at the heart of Fourier optics: **each spatial frequency across a plane belongs to a plane wave travelling at one angle**. A pattern with fine detail contains high spatial frequencies, so it sends light out at large angles.
 
-<iframe src="plane-wave-angle.html" title="A plane wave at an angle: its wavefronts, and the real part of its field along the x axis" style="width:100%; height:640px; border:0"></iframe>
+<iframe src="plane-wave-angle.html" title="A plane wave at an angle: its wavefronts, the real part of its field along the x and z axes, and the phasor at the origin" style="width:100%; height:640px; border:0"></iframe>
 
-**Try:** set $\theta = 0$, and the field along $x$ (green) is flat. Increase $\theta$ and watch the period along $x$ shrink; at $\theta = 30^\circ$ it is exactly $2\lambda$. Press **Play** to see the crests move: the pattern along $x$ slides sideways, but its period stays the same.
+**Try:** set $\theta = 0$: the field along $x$ (green) is flat, and the field along $z$ (orange) repeats every $\lambda$. Increase $\theta$ and watch the period along $x$ shrink while the period along $z$ grows; at $\theta = 30^\circ$ the period along $x$ is exactly $2\lambda$. Press **θ = 45°**: the two periods are equal, $\sqrt{2}\lambda$. Press **Play** to see the crests move: both patterns slide, but their periods stay the same.
+
+**The phase.** The slider $\phi_0$ shifts the whole pattern without changing its spatial frequencies: it sets the value of the field at the origin. The small dial at the top right shows this as a **phasor**, an arrow at angle $\phi_0$ whose projection on the real axis is the field at the origin. Press **Play** and the arrow turns: the field at the origin is $E_0\cos(\phi_0 - \omega t)$. Phasors are introduced properly in {ref}`phasors`.
 
 ## Real fields and complex notation
 
@@ -37,6 +53,7 @@ The complex amplitude $\mathcal{E}_0$ carries the size and the phase of the wave
 - **To draw or measure the field, take the real part.** Every plot of a field on this site, like the one above, shows $\mathrm{Re}[\mathcal{E}]$; the label on the axis says so.
 - **Take the real part only at the end, and only of linear results.** Sums are safe: $\mathrm{Re}[\mathcal{E}_1] + \mathrm{Re}[\mathcal{E}_2] = \mathrm{Re}[\mathcal{E}_1 + \mathcal{E}_2]$. Products are not: $\mathrm{Re}[\mathcal{E}_1]\,\mathrm{Re}[\mathcal{E}_2] \neq \mathrm{Re}[\mathcal{E}_1\mathcal{E}_2]$. The intensity, for example, is the time average of $E^2$, which is $\tfrac{1}{2}|\mathcal{E}|^2$, not $\mathrm{Re}[\mathcal{E}^2]$.
 
+(phasors)=
 ## Phasors
 
 A complex number is an arrow in the complex plane. For a wave travelling along $z$,
