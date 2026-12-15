@@ -102,11 +102,14 @@ for k, part in enumerate((left, right)):
     part = part.resize((int(340 * H / 470), H), Image.LANCZOS); th.paste(part, (k * W // 2 + (W // 2 - part.width) // 2, 0))
 th.save(os.path.join(OUT, "ch09.png"))
 
-# 10 Spatial filtering: the stick man in a 4f system with a bar in the Fourier plane (from stick-man.html)
-im = Image.open(os.path.join(CAP, "stick-full.png")).convert("RGB")
-bg = Image.new("RGB", im.size, "white"); bg.paste(im, mask=Image.open(os.path.join(CAP, "stick-full.png")).split()[-1])
-im = bg; sc = W / im.width; im = im.resize((W, int(im.height * sc)), Image.LANCZOS)
-th = Image.new("RGB", (W, H), "white"); th.paste(im, (0, (H - im.height) // 2)); th.save(os.path.join(OUT, "ch10.png"))
+# 10 Spatial filtering: the stick man, its Fourier plane with a bar across it, and the filtered image
+# (one column of the frame grid tools/captures/stick-frames.webp, from the stick-man figure)
+im = Image.open(os.path.join(CAP, "stick-frames.webp")).convert("RGB")
+th = Image.new("RGB", (W, H), "black"); s = 156
+for k, (r0, r1) in enumerate([(4, 195), (206, 398), (409, 599)]):
+    p = im.crop((804 + 3, r0 + 3, 996 - 3, r1 - 3)).resize((s, s), Image.LANCZOS)
+    th.paste(p, (3 + k * (s + 6), (H - s) // 2))
+th.save(os.path.join(OUT, "ch10.png"))
 
 # 11 Beams and guides: a plano-convex lens focusing light, the field red/blue, with the rays traced through it
 lam, n_g = 1.0, 1.9
