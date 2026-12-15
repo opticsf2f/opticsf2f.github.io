@@ -1,0 +1,19 @@
+# Table of contents: https://jupyterbook.org/customize/toc.html
+format: jb-book
+root: intro
+options:
+  numbered: true
+chapters:
+- file: chapter01
+- file: chapter02
+- file: chapter03
+- file: chapter04
+- file: chapter05
+- file: chapter06
+- file: chapter07
+- file: chapter08
+- file: chapter09
+- file: chapter10
+- file: chapter11
+- file: chapter12
+- file: chapter13

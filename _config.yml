@@ -1,0 +1,20 @@
+# Book settings: https://jupyterbook.org/customize/config.html
+title: Optics f2f
+author: C. S. Adams and I. G. Hughes
+
+exclude_patterns: [.venv, _build, CLAUDE.md, "interactive/**", "**.ipynb_checkpoints", .DS_Store]
+
+execute:
+  execute_notebooks: "off"
+
+sphinx:
+  config:
+    html_extra_path: ['interactive']
+
+repository:
+  url: https://github.com/opticsf2f/opticsf2f.github.io
+  branch: main
+
+html:
+  use_issues_button: true
+  use_repository_button: true
