@@ -188,11 +188,18 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     $('phv').textContent = (+ph.value) + '°';
     $('one').classList.toggle('on', single);
   }
-  function frame(){
+  // 60 time steps a second, whatever the screen's frame rate: about two periods a second
+  const RATE = 60;
+  let lastT = 0, acc = 0;
+  function frame(ts){
     if (!playing) return;
-    advance(4); draw(); requestAnimationFrame(frame);
+    if (lastT) acc += Math.min(.1, (ts - lastT) / 1000) * RATE;
+    lastT = ts;
+    const n = Math.floor(acc); acc -= n;
+    if (n) { advance(n); draw(); }
+    requestAnimationFrame(frame);
   }
-  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) requestAnimationFrame(frame); }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { lastT = 0; requestAnimationFrame(frame); } }
   play.addEventListener('click', () => setPlaying(!playing));
   $('reset').addEventListener('click', () => { restart(); draw(); });
   $('one').addEventListener('click', () => { single = !single; readouts(); restart(); draw(); });
