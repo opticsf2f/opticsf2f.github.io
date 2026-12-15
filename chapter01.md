@@ -55,6 +55,24 @@ The phasor has two shadows. Its projection on the real axis is the field we meas
 
 Phasors make adding waves a matter of adding arrows: the length of the sum gives the amplitude, and its angle gives the phase. We use them for interference in Chapter 3, and for adding many waves in Chapters 5 and 6.
 
+## When is the field a scalar?
+
+The electric field is a vector, but most of this site treats it as a single number, $E$. This **scalar approximation** works when the light travels close to one direction, say $z$, and is polarized across it, along $x$.
+
+The field of a light wave is always at right angles to its direction of travel: in free space $\nabla \cdot \mathbf{E} = 0$, so for each plane wave $\mathbf{k} \cdot \mathbf{E} = 0$. A plane wave travelling at an angle $\theta$ to $z$ in the $x$–$z$ plane, polarized in that plane, therefore has
+
+$$
+\frac{E_z}{E_x} = -\tan\theta .
+$$
+
+When a lens focuses a beam, the light near the edge converges on the axis at an angle, and the field there tilts. The figure shows this: a beam polarized along $x$ is focused by a lens, and the lower panel shows the component $E_z$ that appears, on the same scale as $E_x$. Each plane wave in the beam is given its own $E_z = -(k_x/k_z)E_x$.
+
+<iframe src="scalar-focus.html" title="A gaussian beam focused by a lens: the transverse field E_x and the longitudinal field E_z" style="width:100%; height:760px; border:0"></iframe>
+
+**Try:** with the widest beam, $w_0 = 10\lambda$, the lens focuses strongly and $E_z$ reaches about 14% of $E_x$; press **Show $E_z$ 10× brighter** to see its pattern: it is zero on the axis, and has opposite signs above and below. Make the beam narrower: the focus is weaker and $E_z$ falls, to about 7% at $w_0 = 3\lambda$. Make it very narrow, $w_0 = 1\lambda$, and $E_z$ grows again: a beam only a wavelength wide spreads out at large angles all by itself.
+
+The ratio $|E_z|/|E_x|$ is roughly the angle, in radians, at which the light crosses the axis. For the gentle angles of most optical systems it is small and a scalar field is enough. For tight focusing, as in a microscope objective or an optical tweezer, it is not, and we need the full vector field (Chapter 12).
+
 ## Python code
 
 The Python code for this chapter is in the [Code Book, Chapter 1](https://opticsf2f.github.io/Opticsf2f_CodeBook/Chapter1.html), including the [phasor figure](https://opticsf2f.github.io/Opticsf2f_CodeBook/Phasors.html).

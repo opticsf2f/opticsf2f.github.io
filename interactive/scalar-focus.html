@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When the scalar approximation fails: strong focusing</title>
+<style>
+  :root{ --ink:#002A41; --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2; --purple:#68246D; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--purple);height:28px;margin:2px 0 0}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:700px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Strong focusing: the field is not scalar</h1>
+    <span class="sub">A beam polarized along <i>x</i> is focused by a lens. Where the light converges at an angle, the field tilts and gains a component along <i>z</i>.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Top: the transverse field E_x of a gaussian beam focused by a plano-convex lens, red positive and blue negative. Bottom: the longitudinal field E_z on the same scale, yellow positive and cyan negative. The ratio of the largest E_z to the largest E_x after the lens is printed on the lower panel."></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="w"><span>beam size <i>w</i><sub>0</sub></span><span class="val" id="wv"></span></label>
+        <input id="w" type="range" min="1" max="10" step="0.5" value="10">
+      </div>
+      <label class="tg"><input type="checkbox" id="boost"> Show <i>E<sub>z</sub></i> 10&times; brighter</label>
+      <div class="ctl readout" id="ro"></div>
+      <div class="key"><span class="sw" style="background:#f00"></span><span class="sw" style="background:#00f"></span>Re&thinsp;<i>E<sub>x</sub></i> &gt; 0, &lt; 0 &nbsp;
+        <span class="sw" style="background:#ff0"></span><span class="sw" style="background:#0ff"></span>Re&thinsp;<i>E<sub>z</sub></i> &gt; 0, &lt; 0<br>
+        Both panels on the same scale. The lens (grey) is plano-convex, <i>n</i> = 1.55, curved face 18<i>&lambda;</i> radius. Lengths in wavelengths <i>&lambda;</i>.<br>
+        The arrows: near the edge of the lens the wave travels upwards at an angle, so <b>E</b>, at right angles to <b>k</b>, has a part along <i>z</i>.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), wS = $('w'), boost = $('boost');
+  const SERIF = '"STIX Two Text","Times New Roman",Times,serif';
+
+  // ---- the simulation, in units of the wavelength ----
+  const DZ = .05, ZMAX = 40, NZ = Math.round(ZMAX / DZ);      // 800 steps along z
+  const DX = .05, N = 1024, XW = 10, NXS = Math.round(2 * XW / DX);   // grid +-25.6, shown +-10
+  const K = 2 * Math.PI, NL = 1.55;
+  const LZ0 = 20, LR = 18, LBACK = 6;                         // lens: inside a circle of radius 18 centred at z = 20, and z < 6
+  const x = new Float64Array(N), kx = new Float64Array(N);
+  for (let i = 0; i < N; i++) { x[i] = (i - N / 2) * DX; const m = i < N / 2 ? i : i - N; kx[i] = 2 * Math.PI * m / (N * DX); }
+  // propagator e^{i kz dz} (complex kz for evanescent waves) and the E_z / E_x ratio -kx/kz
+  const pRe = new Float64Array(N), pIm = new Float64Array(N), rz = new Float64Array(N);
+  for (let i = 0; i < N; i++) {
+    const q = K * K - kx[i] * kx[i];
+    if (q >= 0) { const kz = Math.sqrt(q); pRe[i] = Math.cos(kz * DZ); pIm[i] = Math.sin(kz * DZ); rz[i] = Math.abs(kx[i]) < .999 * K ? -kx[i] / kz : 0; }
+    else { pRe[i] = Math.exp(-Math.sqrt(-q) * DZ); pIm[i] = 0; rz[i] = 0; }
+  }
+  const inLens = (z, xx) => z < LBACK && (z - LZ0) * (z - LZ0) + xx * xx < LR * LR;
+
+  function fft(re, im, inv){
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b;
+      if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let len = 2; len <= n; len <<= 1) {
+      const a = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+      for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+        for (let j = 0; j < len / 2; j++) {
+          const ur = re[i + j], ui = im[i + j], k2 = i + j + len / 2;
+          const vr = re[k2] * cr - im[k2] * ci, vi = re[k2] * ci + im[k2] * cr;
+          re[i + j] = ur + vr; im[i + j] = ui + vi; re[k2] = ur - vr; im[k2] = ui - vi;
+          const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } } }
+    if (inv) for (let i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+
+  const ExR = new Float32Array(NZ * NXS), EzR = new Float32Array(NZ * NXS);
+  let ratio = 0, peakX = 1;
+  function simulate(){
+    const w0 = +wS.value;
+    const re = new Float64Array(N), im = new Float64Array(N), zr = new Float64Array(N), zi = new Float64Array(N);
+    for (let i = 0; i < N; i++) re[i] = Math.exp(-x[i] * x[i] / (w0 * w0));   // waist at z = 0: a flat wavefront
+    fft(re, im, false);                                                          // re, im: the angular spectrum
+    const i0 = N / 2 - NXS / 2;
+    let mx = 0, mz = 0;
+    for (let s = 0; s < NZ; s++) {
+      const z = (s + .5) * DZ;
+      // E_z from the same angular spectrum: each plane wave has E_z = -(kx/kz) E_x
+      for (let i = 0; i < N; i++) { zr[i] = rz[i] * re[i]; zi[i] = rz[i] * im[i]; }
+      fft(zr, zi, true);
+      fft(re, im, true);                                                         // to real space
+      for (let i = 0; i < N; i++) if (inLens(z, x[i])) {                         // the lens: an extra phase 2 pi (n-1) dz
+        const ph = K * (NL - 1) * DZ, c = Math.cos(ph), sn = Math.sin(ph), a = re[i];
+        re[i] = a * c - im[i] * sn; im[i] = a * sn + im[i] * c; }
+      for (let j = 0; j < NXS; j++) {
+        const i = i0 + j, o = s * NXS + j;
+        ExR[o] = re[i]; EzR[o] = zr[i];
+        if (z > LBACK + 1) { mx = Math.max(mx, Math.hypot(re[i], im[i])); mz = Math.max(mz, Math.hypot(zr[i], zi[i])); }
+      }
+      fft(re, im, false);
+      for (let i = 0; i < N; i++) { const a = re[i]; re[i] = a * pRe[i] - im[i] * pIm[i]; im[i] = a * pIm[i] + im[i] * pRe[i]; }
+    }
+    ratio = mz / mx; peakX = mx;
+  }
+
+  // ---- drawing ----
+  const offX = document.createElement('canvas'), offZ = document.createElement('canvas');
+  offX.width = offZ.width = NZ; offX.height = offZ.height = NXS;
+  function paint(){
+    const gz = boost.checked ? 10 : 1, S = 2;                  // input amplitude 1 -> half brightness
+    for (const [off, arr, pos, neg, g] of [[offX, ExR, [1, 0, 0], [0, 0, 1], 1], [offZ, EzR, [1, 1, 0], [0, 1, 1], gz]]) {
+      const c = off.getContext('2d'), id = c.createImageData(NZ, NXS), d = id.data;
+      for (let s = 0; s < NZ; s++) { const z = (s + .5) * DZ;
+        for (let j = 0; j < NXS; j++) {
+          const v = Math.max(-1, Math.min(1, arr[s * NXS + j] * g / S)), col = v > 0 ? pos : neg, a = Math.abs(v);
+          const xx = XW - (j + .5) * DX, L = inLens(z, xx) ? 45 : 0, o = (j * NZ + s) * 4;   // row 0 at the top (+x)
+          d[o] = Math.min(255, 255 * a * col[0] + L); d[o + 1] = Math.min(255, 255 * a * col[1] + L); d[o + 2] = Math.min(255, 255 * a * col[2] + L); d[o + 3] = 255;
+        } }
+      c.putImageData(id, 0, 0);
+    }
+  }
+
+  let W = 600, Hp = 300, G = 8;
+  function layout(){
+    const w = cv.parentElement.clientWidth;
+    W = Math.max(300, Math.min(w, 820)); Hp = Math.round(W / 2); G = Math.round(W * .015);
+    const H = 2 * Hp + G, dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  function arrow(x1, y1, x2, y2, col, w, head){
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - head * .8 * Math.cos(a), y2 - head * .8 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(a - .4), y2 - head * Math.sin(a - .4)); ctx.lineTo(x2 - head * Math.cos(a + .4), y2 - head * Math.sin(a + .4));
+    ctx.closePath(); ctx.fill();
+  }
+  function txt(s, x0, y0, size, align = 'left', col = '#fff', italic = false){
+    ctx.font = `${italic ? 'italic ' : ''}${size}px ${SERIF}`; ctx.fillStyle = col; ctx.textAlign = align; ctx.fillText(s, x0, y0);
+  }
+  function draw(){
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, 2 * Hp + G);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(offX, 0, 0, W, Hp); ctx.drawImage(offZ, 0, Hp + G, W, Hp);
+    const fs = Math.max(13, W * .028), sc = W / ZMAX;        // px per wavelength
+    const P = (z, xx, top) => [z * sc, (top ? 0 : Hp + G) + (XW - xx) * sc];
+    // labels
+    txt('E', W - fs * 2.6, fs * 1.4, fs * 1.3, 'left', '#fff', true); txt('x', W - fs * 1.8, fs * 1.65, fs * .9, 'left', '#fff', true);
+    txt('E', W - fs * 2.6, Hp + G + fs * 1.4, fs * 1.3, 'left', '#fff', true); txt('z', W - fs * 1.8, Hp + G + fs * 1.65, fs * .9, 'left', '#fff', true);
+    // the ratio, in white on the lower panel
+    const yb = 2 * Hp + G - fs * .8, ys = yb + fs * .25; let x0 = fs * .7;
+    const run = (s, size, it, y) => { txt(s, x0, y, size, 'left', '#fff', it); x0 += ctx.measureText(s).width + (it ? 1 : 0); };
+    run('max |', fs * 1.1, false, yb); run('E', fs * 1.1, true, yb); run('z', fs * .8, true, ys);
+    run('| / max |', fs * 1.1, false, yb); run('E', fs * 1.1, true, yb); run('x', fs * .8, true, ys);
+    txt('| = ' + ratio.toFixed(2), x0, yb, fs * 1.1);
+    // scale bar: 5 wavelengths
+    const [bx, by] = P(ZMAX - 7.5, -XW + 1.3, true);
+    ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, 5 * sc, Math.max(2, W * .004)); txt('5λ', bx + 2.5 * sc, by - fs * .4, fs * .9, 'center', '#fff', false);
+    // the polarization diagram near the lower edge of the lens (as in the Code Book figure)
+    const [ox, oy] = P(3.2, -6.2, true), L = 4.2 * sc, th = 20 * Math.PI / 180, hw = Math.max(8, W * .018);
+    arrow(ox, oy, ox + .55 * L * Math.cos(th), oy - .55 * L * Math.sin(th), '#fff', Math.max(2, W * .005), hw);           // k, up and to the right
+    const ea = th + Math.PI / 2;                                                                                       // E at right angles to k
+    arrow(ox, oy, ox + L * Math.sin(th) * Math.cos(Math.PI), oy, '#0ff', Math.max(2, W * .004), hw);                     // E_z part (negative)
+    arrow(ox, oy, ox, oy - L * Math.cos(th), '#f33', Math.max(2, W * .004), hw);                                        // E_x part
+    arrow(ox, oy, ox + L * Math.cos(ea), oy - L * Math.sin(ea), '#fff', Math.max(2, W * .005), hw);                      // E
+    txt('k', ox + .55 * L * Math.cos(th) + fs * .4, oy - .55 * L * Math.sin(th) + fs * .3, fs * 1.2, 'left', '#fff', true);
+    txt('E', ox + L * Math.cos(ea) - fs * .9, oy - L * Math.sin(ea) + fs * .2, fs * 1.2, 'left', '#fff', true);
+  }
+
+  function readouts(){
+    const w0 = +wS.value;
+    $('wv').textContent = w0.toFixed(1) + ' λ';
+    $('ro').innerHTML = 'After the lens: <span class="m">max|<i>E<sub>z</sub></i>| / max|<i>E<sub>x</sub></i>| = <b>' + ratio.toFixed(2) + '</b></span><br>' +
+      'Roughly the angle (in radians) at which the light travels to the axis: big for a tight focus, and big for a very narrow beam, which spreads by itself.';
+  }
+  let pending = false;
+  function recompute(){ if (pending) return; pending = true;
+    requestAnimationFrame(() => { pending = false; simulate(); paint(); readouts(); draw(); }); }
+  wS.addEventListener('input', recompute);
+  boost.addEventListener('change', () => { paint(); draw(); });
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  lastW = window.innerWidth;
+  simulate(); paint(); readouts(); layout();
+})();
+</script>
+</body>
+</html>
