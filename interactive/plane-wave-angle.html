@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A plane wave at an angle: spatial frequency</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A plane wave at an angle</h1>
+    <span class="sub">The wavefronts, and the real part of the field along the <i>x</i> axis. Tilting the wave changes how fast the field varies across <i>x</i>: its spatial frequency.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Plane wave travelling at angle theta to the z axis, with its field along x"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="th"><span>angle <i>&theta;</i></span><span class="val" id="thv"></span></label>
+        <input id="th" type="range" min="-75" max="75" step="1" value="30">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="ph"><span>phase <i>&phi;</i><sub>0</sub></span><span class="val" id="phv"></span></label>
+        <input id="ph" type="range" min="-180" max="180" step="5" value="0">
+      </div>
+      <div class="ctl readout" id="sf"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button id="normal">&theta; = 0</button>
+        <button id="t45">&theta; = 45&deg;</button>
+        <button id="reset">Reset</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="map" checked> Colour map of Re&thinsp;<span class="m">&#x2130;</span></label>
+      <label class="tg"><input type="checkbox" id="fx" checked> Field along <i>x</i> <span style="color:#00869E">(cyan)</span></label>
+      <label class="tg"><input type="checkbox" id="fz" checked> Field along <i>z</i> <span style="color:#9A7A00">(yellow)</span></label>
+      <label class="tg"><input type="checkbox" id="showf"> Show the formulas</label>
+      <div class="formula" id="formula" hidden></div>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0<br>
+        Faint white lines: wave crests, one wavelength &lambda; apart. <b style="color:#00869E">Cyan:</b> Re[&#x2130;] along the <i>x</i> axis (<i>z</i> = 0), plotted sideways. <b style="color:#9A7A00">Yellow:</b> Re[&#x2130;] along the <i>z</i> axis (<i>x</i> = 0), plotted upwards. For both, the displacement is field, not distance.<br>
+        <b>Top right:</b> the phasor of the field at the origin, &#x2130;(0, 0, <i>t</i>)/<i>E</i><sub>0</sub> = e<sup>i(<i>&phi;</i><sub>0</sub> &minus; <i>&omega;t</i>)</sup>. Its angle is the phase; its projection on the real axis is the colour at the origin.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const th = $('th'), ph = $('ph'), play = $('play'), mapBox = $('map'), showf = $('showf'), formula = $('formula'), fxB = $('fx'), fzB = $('fz');
+  const RED = [255, 0, 0], BLUE = [0, 0, 255], INK = '#fff', GREY = 'rgba(255,255,255,.35)', PURPLE = '#D9A6F0', GREEN = '#00FFFF', ORANGE = '#FFE000';
+  const L = 2.4;               // half-width of the picture, in wavelengths
+  let tau = 0, playing = false, last = 0, size = 400;
+  const off = document.createElement('canvas'), N = 180;   // the colour map, drawn small and scaled up
+  off.width = off.height = N;
+  const octx = off.getContext('2d'), img = octx.createImageData(N, N);
+
+  const deg = v => v * Math.PI / 180;
+  const fmt = (v, d = 2) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(d).replace('-', '−');
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth;
+    let h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; }
+    else h -= 120;
+    if (window.innerWidth <= 620) h = w;          // stacked: a square as wide as the page
+    document.documentElement.classList.toggle('short', EMB && h < 520);   // a short slide: no colour key
+    size = Math.max(240, Math.min(w, h, 820));
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = cv.style.height = size + 'px';
+    cv.width = cv.height = Math.round(size * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    // embedded in a page of this site: make the iframe exactly as tall as the figure
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+
+  function draw(){
+    const t = deg(+th.value), p0 = deg(+ph.value);
+    const s = size / (2 * L), cx = size / 2, cy = size / 2;      // px per wavelength; origin at the centre
+    const kx = Math.sin(t), kz = Math.cos(t);                   // direction of travel (x up, z right)
+    const X = z => cx + z * s, Y = x => cy - x * s;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, size, size);
+    // colour map of Re E = cos(2pi(x sin t + z cos t) + phi0 - tau)
+    if (mapBox.checked) {
+      const d = img.data;
+      for (let j = 0; j < N; j++) {
+        const x = L - (j + .5) / N * 2 * L;
+        for (let i = 0; i < N; i++) {
+          const z = -L + (i + .5) / N * 2 * L;
+          const v = Math.cos(2 * Math.PI * (x * kx + z * kz) + p0 - tau);
+          const c = v > 0 ? RED : BLUE, a = Math.abs(v), k = 4 * (j * N + i);
+          d[k] = c[0] * a; d[k + 1] = c[1] * a; d[k + 2] = c[2] * a; d[k + 3] = 255;
+        }
+      }
+      octx.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, 0, 0, size, size);
+    }
+    // crests: x sin t + z cos t = m + (tau - phi0)/2pi
+    const shift = (tau - p0) / (2 * Math.PI);
+    ctx.strokeStyle = GREY; ctx.lineWidth = 1.6;
+    for (let m = -5; m <= 5; m++) {
+      const dd = m + shift - Math.round(shift);
+      const pz = dd * kz, px = dd * kx;                // a point on the crest
+      ctx.beginPath();
+      ctx.moveTo(X(pz - 5 * kx), Y(px + 5 * kz));
+      ctx.lineTo(X(pz + 5 * kx), Y(px - 5 * kz));
+      ctx.stroke();
+    }
+    // axes
+    const fs = Math.max(14, size * .045);
+    ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = 1.5;
+    arrow(10, cy, size - 10, cy, INK, 1.5, 9);
+    arrow(cx, size - 8, cx, 10, INK, 1.5, 9);
+    ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`;
+    ctx.textAlign = 'right'; ctx.fillText('x', cx - 10, 10 + fs);
+    if (fzB.checked) { const xw = ctx.measureText('x').width; ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`;
+      ctx.fillStyle = ORANGE; ctx.fillText('Re[\u2130], ', cx - 10 - xw, 10 + fs); ctx.fillStyle = INK; }
+    // the arrow lambda n-hat: from one crest to the next, on a line through a point at the far left,
+    // below the z axis (above it if the wave travels downwards), clear of the field curves
+    const bz = -1.3, bx = t >= 0 ? -1.3 : 1.3, dB = bx * kx + bz * kz;   // the point, and its distance along n
+    const fsh = shift - Math.round(shift), dHead = fsh + Math.ceil(dB + .5 - fsh);   // the first crest beyond it
+    const hz = bz + (dHead - dB) * kz, hx = bx + (dHead - dB) * kx;
+    // theta, measured at the tail of the arrow: a short dashed line along +z, and an arc from it to the arrow
+    const tz = hz - kz, tx = hx - kx, Tx = X(tz), Ty = Y(tx);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(Tx, Ty); ctx.lineTo(Tx + 1.05 * s, Ty); ctx.stroke(); ctx.setLineDash([]);
+    if (Math.abs(t) > deg(6)) {
+      const r = .55 * s; ctx.lineWidth = 1.3; ctx.beginPath();
+      ctx.arc(Tx, Ty, r, Math.min(0, -t), Math.max(0, -t)); ctx.stroke();          // canvas angles: up is negative
+      const rl = .8 * s, mid = t / 2;
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`;
+      ctx.fillText('\u03b8', Tx + rl * Math.cos(mid), Ty - rl * Math.sin(mid) + fs * .35);
+    }
+    arrow(Tx, Ty, X(hz), Y(hx), PURPLE, 4, 15);
+    // label lambda n-hat beside the arrow's middle, on the other side from the theta arc
+    const sg = t >= 0 ? 1 : -1;
+    const mz = hz - .5 * kz, mx = hx - .5 * kx, nz = -sg * kx, nx = sg * kz;
+    const lx = X(mz + .3 * nz), ly = Y(mx + .3 * nx) + fs * .35;
+    ctx.fillStyle = PURPLE; ctx.textAlign = 'center';
+    ctx.font = `italic ${fs * 1.1}px "STIX Two Text","Times New Roman",Times,serif`;
+    ctx.fillText('λ', lx - fs * .38, ly);
+    ctx.font = `bold ${fs * 1.1}px "STIX Two Text","Times New Roman",Times,serif`;
+    ctx.fillText('n', lx + fs * .28, ly);
+    ctx.font = `${fs * .9}px "STIX Two Text","Times New Roman",Times,serif`;
+    ctx.fillText('^', lx + fs * .28, ly - fs * .62);
+    // the field along x: Re E(x, 0) = cos(2pi x sin t + phi0 - tau), drawn sideways on the x axis.
+    // Its sideways direction is a field, not a distance: it has its own colour and its own label, Re[E].
+    const A = .38;                                    // amplitude of the curve, in wavelengths of the picture
+    if (fzB.checked) {                                // the field along z: Re E(0, z) = cos(2pi z cos t + phi0 - tau), drawn upwards
+      ctx.strokeStyle = ORANGE; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let j = 0; j <= 400; j++) {
+        const z = -L + j / 400 * 2 * L, v = Math.cos(2 * Math.PI * z * kz + p0 - tau);
+        if (j) ctx.lineTo(X(z), Y(v * A)); else ctx.moveTo(X(z), Y(v * A));
+      }
+      ctx.stroke();
+    }
+    if (fxB.checked) {
+      ctx.strokeStyle = GREEN; ctx.lineWidth = 2.8; ctx.beginPath();
+      for (let j = 0; j <= 400; j++) {
+        const x = -L + j / 400 * 2 * L;
+        const v = Math.cos(2 * Math.PI * x * kx + p0 - tau);
+        if (j) ctx.lineTo(X(v * A), Y(x)); else ctx.moveTo(X(v * A), Y(x));
+      }
+      ctx.stroke();
+    }
+    // the phasor of the field at the origin, top right: e^{i(phi0 - omega t)}
+    { const R = size * .085, pcx = size - R - 14, pcy = R + 14, a = p0 - tau;
+      ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.beginPath(); ctx.arc(pcx, pcy, R * 1.35, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.strokeStyle = GREY; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pcx - R * 1.2, pcy); ctx.lineTo(pcx + R * 1.2, pcy); ctx.moveTo(pcx, pcy - R * 1.2); ctx.lineTo(pcx, pcy + R * 1.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(pcx, pcy, R, 0, 2 * Math.PI); ctx.stroke();
+      ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(pcx + R * Math.cos(a), pcy - R * Math.sin(a)); ctx.lineTo(pcx + R * Math.cos(a), pcy); ctx.stroke(); ctx.setLineDash([]);
+      arrow(pcx, pcy, pcx + R * Math.cos(a), pcy - R * Math.sin(a), PURPLE, 2.5, Math.max(8, R * .3));
+      const v = Math.cos(a), c = v > 0 ? RED : BLUE;
+      ctx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`; ctx.beginPath(); ctx.arc(pcx + R * v, pcy, Math.max(3, R * .09), 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = `${fs * .62}px "STIX Two Text","Times New Roman",Times,serif`;
+      ctx.fillText('Re', pcx + R * 1.05, pcy + fs * .55); ctx.fillText('Im', pcx + fs * .5, pcy - R * 1.05);
+      ctx.fillText('phasor at the origin', pcx, pcy + R * 1.35 + fs * .7);
+    }
+    ctx.fillStyle = GREEN; ctx.textAlign = 'right';
+    ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`;
+    const lab = fxB.checked ? ', Re[\u2130]' : '', wl = ctx.measureText(lab).width;
+    ctx.fillText(lab, size - 12, cy - 10);
+    ctx.fillStyle = INK; ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`;
+    ctx.fillText('z', size - 14 - wl, cy - 10);
+  }
+
+  function arrow(x1, y1, x2, y2, col, w, head){
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - head * .8 * Math.cos(a), y2 - head * .8 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(a - .38), y2 - head * Math.sin(a - .38));
+    ctx.lineTo(x2 - head * Math.cos(a + .38), y2 - head * Math.sin(a + .38));
+    ctx.closePath(); ctx.fill();
+  }
+
+  function readouts(){
+    const t = +th.value, p = +ph.value;
+    $('thv').textContent = (t < 0 ? '−' : '') + Math.abs(t) + '°';
+    $('phv').textContent = (p < 0 ? '−' : '') + Math.abs(p) + '°';
+    const sn = Math.sin(deg(t)), cs = Math.cos(deg(t));
+    const per = v => Math.abs(v) < 1e-3 ? '&infin;' : fmt(1 / Math.abs(v)) + '&thinsp;<i>&lambda;</i>';
+    $('sf').innerHTML = 'Spatial frequencies:<br>' +
+      '<span class="m" style="color:#00869E">along <i>x</i>: <i>u</i> = sin&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(sn) + '/<i>&lambda;</i></span><br>' +
+      '<span class="m" style="color:#9A7A00">along <i>z</i>: <i>w</i> = cos&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(cs) + '/<i>&lambda;</i></span><br>' +
+      'Periods: ' + per(sn) + ' along <i>x</i>, ' + per(cs) + ' along <i>z</i><br>' +
+      '<span class="m"><i>u</i><sup>2</sup> + <i>w</i><sup>2</sup> = 1/<i>&lambda;</i><sup>2</sup></span>' + (Math.abs(t) === 45 ? '; at 45&deg;, <i>u</i> = <i>w</i>' : '');
+    formula.hidden = !showf.checked;
+    formula.innerHTML = '<span class="m">&#x2130;/<i>E</i><sub>0</sub> = e<sup>i(2&pi;<i>ux</i> + 2&pi;<i>wz</i> + <i>&phi;</i><sub>0</sub> &minus; <i>&omega;t</i>)</sup></span><br>' +
+      'with 2&pi;<i>u</i> = <i>k</i> sin&thinsp;<i>&theta;</i>, 2&pi;<i>w</i> = <i>k</i> cos&thinsp;<i>&theta;</i>.<br>' +
+      'Along <i>x</i> (<i>z</i> = 0): e<sup>i(2&pi;<i>ux</i> + <i>&phi;</i><sub>0</sub>)</sup>; along <i>z</i> (<i>x</i> = 0): e<sup>i(2&pi;<i>wz</i> + <i>&phi;</i><sub>0</sub>)</sup>, at <i>t</i> = 0.';
+  }
+
+  function update(){ readouts(); draw(); }
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau = (tau + (ts - last) / 1000 * Math.PI) % (2 * Math.PI);   // half a cycle per second
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  play.addEventListener('click', () => {
+    playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; play.classList.toggle('on', playing);
+    if (playing) { last = 0; requestAnimationFrame(frame); }
+  });
+  $('normal').addEventListener('click', () => { th.value = 0; update(); });
+  $('t45').addEventListener('click', () => { th.value = 45; update(); });
+  $('reset').addEventListener('click', () => {
+    th.value = 30; ph.value = 0; tau = 0; playing = false; play.textContent = 'Play'; play.classList.remove('on'); update();
+  });
+  [th, ph].forEach(el => el.addEventListener('input', update));
+  [mapBox, showf, fxB, fzB].forEach(el => el.addEventListener('change', update));
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  readouts(); layout();
+})();
+</script>
+</body>
+</html>

@@ -7,6 +7,7 @@ figures, one page per chapter. Python code lives in the separate Code Book
 ## Rules
 - No figures from the book itself (OUP copyright). Make new figures and interactives.
 - Monochromatic light is drawn yellow on black and quoted as 580 nm; annotation in white.
+- Default figure colours: fields red (+) / blue (−) on black; labels white; extra curves cyan and yellow (no green, for colour-blind readers); darker teal #00869E / gold #9A7A00 for text on white panels.
 - Interactive figures are self-contained HTML in `interactive/`, copied to the site root, embedded with iframes.
   Lecture interactives from ../FourierOptics/figures can be reused only if they contain no book figures.
 - Work on a branch; the user reviews in the browser pane before anything is merged to main (merging publishes).
