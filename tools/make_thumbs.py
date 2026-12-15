@@ -70,9 +70,14 @@ keep = np.abs(x) < 17
 I = np.array([np.abs(np.fft.ifft(A0 * np.exp(1j * kz * z)))[keep] ** 2 for z in zs]).T
 fig, ax = canvas(); field(ax, np.clip(I / 1.6, 0, 1) ** .8, YEL, 0, 1); save(fig, 5)
 
-# 6 Fourier: the far field of a square aperture, |sinc|^2 in two dimensions, on a log scale
-fig, ax = canvas(); U, V = grid(4)
-I = (np.sinc(U) * np.sinc(V)) ** 2; field(ax, np.clip(1 + np.log10(I + 1e-6) / 4, 0, 1), YEL, 0, 1); save(fig, 6)
+# 6 Fourier: the letter M and its Fourier transform (tools/captures/m-fourier.png, supplied by the author)
+from PIL import Image  # noqa: E402
+CAP = os.path.join(os.path.dirname(__file__), "captures")
+im = Image.open(os.path.join(CAP, "m-fourier.png")).convert("RGB")
+th = Image.new("RGB", (W, H), "black"); s = 234
+for k, (c0, c1) in enumerate([(2, 388), (412, 797)]):
+    th.paste(im.crop((c0, 7, c1, 392)).resize((s, s), Image.LANCZOS), (4 + k * (s + 4), (H - s) // 2))
+th.save(os.path.join(OUT, "ch06.png"))
 
 # 7 Time domain: a chirped pulse, its carrier red/blue and its envelope yellow
 fig, ax = canvas(); tt = np.linspace(-8, 8, 2000); env = np.exp(-tt ** 2 / 8)
@@ -102,11 +107,14 @@ for k, part in enumerate((left, right)):
     part = part.resize((int(340 * H / 470), H), Image.LANCZOS); th.paste(part, (k * W // 2 + (W // 2 - part.width) // 2, 0))
 th.save(os.path.join(OUT, "ch09.png"))
 
-# 10 Spatial filtering: the stick man in a 4f system with a bar in the Fourier plane (from stick-man.html)
-im = Image.open(os.path.join(CAP, "stick-full.png")).convert("RGB")
-bg = Image.new("RGB", im.size, "white"); bg.paste(im, mask=Image.open(os.path.join(CAP, "stick-full.png")).split()[-1])
-im = bg; sc = W / im.width; im = im.resize((W, int(im.height * sc)), Image.LANCZOS)
-th = Image.new("RGB", (W, H), "white"); th.paste(im, (0, (H - im.height) // 2)); th.save(os.path.join(OUT, "ch10.png"))
+# 10 Spatial filtering: the stick man, its Fourier plane with a bar across it, and the filtered image
+# (one column of the frame grid tools/captures/stick-frames.webp, from the stick-man figure)
+im = Image.open(os.path.join(CAP, "stick-frames.webp")).convert("RGB")
+th = Image.new("RGB", (W, H), "black"); s = 156
+for k, (r0, r1) in enumerate([(4, 195), (206, 398), (409, 599)]):
+    p = im.crop((804 + 3, r0 + 3, 996 - 3, r1 - 3)).resize((s, s), Image.LANCZOS)
+    th.paste(p, (3 + k * (s + 6), (H - s) // 2))
+th.save(os.path.join(OUT, "ch10.png"))
 
 # 11 Beams and guides: a plano-convex lens focusing light, the field red/blue, with the rays traced through it
 lam, n_g = 1.0, 1.9
@@ -114,26 +122,38 @@ N = 4096; dx = .03; x = (np.arange(N) - N / 2) * dx; kx = 2 * np.pi * np.fft.fft
 Rs, zv, h = 10.8, 1.0, 8.5                                   # sphere radius, vertex, half-aperture
 zc = zv + Rs; zp = zc - np.sqrt(Rs ** 2 - h ** 2)            # the plane face
 dz = .025; ZM = 30.0; steps = int(ZM / dz)
-E = np.exp(-(x / 5.2) ** 2).astype(complex)          # gaussian, well inside the lens: no clipping, no side lobes
 kzf = np.sqrt((2 * np.pi) ** 2 - kx ** 2 + 0j); P = np.exp(1j * kzf * dz) * (np.abs(kx) < 2 * np.pi)
-xr = ZM * H / W / 2; keep = np.abs(x) < xr; frames = []
-for s in range(steps):
-    z = (s + .5) * dz
-    inside = (np.abs(x) < h) & (z < zp) & ((z - zc) ** 2 + x ** 2 < Rs ** 2)
-    E = np.fft.ifft(np.fft.fft(E) * P) * np.exp(1j * 2 * np.pi * (n_g - 1) * dz * inside)
-    if s % 2 == 0: frames.append(E[keep][::2])
-F = np.array(frames).T; amp = 1.0                    # the input peak: the focus saturates
+xr = ZM * H / W / 2; keep = np.abs(x) < xr
+
+
+def lens_run(Z0):
+    """Propagate from z = Z0 to Z0 + ZM; return the field (every other step) and the on-axis |E|."""
+    E = np.exp(-(x / 5.2) ** 2).astype(complex)       # gaussian, well inside the lens: no clipping, no side lobes
+    frames, axis = [], []
+    for s in range(steps):
+        z = Z0 + (s + .5) * dz
+        inside = (np.abs(x) < h) & (z < zp) & ((z - zc) ** 2 + x ** 2 < Rs ** 2)
+        E = np.fft.ifft(np.fft.fft(E) * P) * np.exp(1j * 2 * np.pi * (n_g - 1) * dz * inside)
+        axis.append(abs(E[N // 2]))
+        if s % 2 == 0: frames.append(E[keep][::2])
+    return np.array(frames).T, np.array(axis)
+
+
+_, ax0 = lens_run(0.0); zf = (np.argmax(ax0) + .5) * dz     # where the focus is
+Z0 = zf - ZM / 2                                            # start so that the focus is in the middle
+F, _ = lens_run(Z0); amp = 1.0                              # scale to the input peak: the focus saturates
 fig, ax = canvas()
-ax.imshow(np.tanh(1.4 * np.real(F) / amp), cmap=RB, vmin=-1, vmax=1, origin="lower", aspect="auto", extent=[0, ZM, -xr, xr], interpolation="bilinear")
-zz = np.linspace(0, zp, 200); xx = np.sqrt(np.clip(Rs ** 2 - (zz - zc) ** 2, 0, None))
+ax.imshow(np.tanh(1.4 * np.real(F) / amp), cmap=RB, vmin=-1, vmax=1, origin="lower", aspect="auto", extent=[Z0, Z0 + ZM, -xr, xr], interpolation="bilinear")
+zz = np.linspace(zv, zp, 200); xx = np.sqrt(np.clip(Rs ** 2 - (zz - zc) ** 2, 0, None))
 ax.fill_between(zz, -np.minimum(xx, h), np.minimum(xx, h), color="white", alpha=.18, lw=0)
 for y0 in np.linspace(-6.6, 6.6, 15):                       # rays: refract at the sphere, then at the plane
     zs_ = zc - np.sqrt(Rs ** 2 - y0 ** 2); nrm = np.array([zs_ - zc, y0]) / Rs; d = np.array([1.0, 0.0])
     c1 = -nrm @ d; r = 1 / n_g; d2 = r * d + (r * c1 - np.sqrt(1 - r ** 2 * (1 - c1 ** 2))) * nrm
     t = (zp - zs_) / d2[0]; yp = y0 + t * d2[1]
-    s1 = n_g * d2[1]; d3 = np.array([np.sqrt(1 - s1 ** 2), s1]); t3 = (ZM - zp) / d3[0]
-    ax.plot([0, zs_, zp, ZM], [y0, y0, yp, yp + t3 * d3[1]], color="white", lw=.8, alpha=.35)
-ax.set_xlim(0, ZM); ax.set_ylim(-xr, xr); save(fig, 11)
+    s1 = n_g * d2[1]; d3 = np.array([np.sqrt(1 - s1 ** 2), s1]); t3 = (Z0 + ZM - zp) / d3[0]
+    ax.plot([Z0, zs_, zp, Z0 + ZM], [y0, y0, yp, yp + t3 * d3[1]], color="white", lw=.8, alpha=.35)
+ax.set_xlim(Z0, Z0 + ZM); ax.set_ylim(-xr, xr); save(fig, 11)
+print("ch11 focus at z =", round(zf, 2), "window starts at", round(Z0, 2))
 
 # 12 Vector light fields: radial polarization, a ring of light with the field pointing outwards
 fig, ax = canvas(); Z, X = grid(5); r2 = Z ** 2 + X ** 2
