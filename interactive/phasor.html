@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phasors: a rotating arrow and its projections</title>
+<style>
+  :root{ --ink:#002A41; --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2; --purple:#68246D; }
+  *{box-sizing:border-box}
+  body{margin:0;background:#fff;color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#002A41;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--purple);color:#fff;border-color:var(--purple)}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Phasors</h1>
+    <span class="sub">The complex field at one point is an arrow turning in the complex plane. Its two projections are the real and imaginary parts of the wave.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Top left: a phasor turning clockwise on a unit circle in the complex plane. Top right: the imaginary part of the wave against z. Bottom left: the real part of the wave, with z running downwards. Dashed lines join the tip of the phasor to the value of each part at z = 0."></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="tt"><span>time <i>t</i></span><span class="val" id="ttv"></span></label>
+        <input id="tt" type="range" min="0" max="144" step="1" value="9">
+      </div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="key"><span class="sw" style="background:#00AEEF"></span>the phasor <span class="m">&#x2130;/&#x2130;<sub>0</sub></span> at <i>z</i> = 0<br>
+        <span class="sw" style="background:#BE1E2D"></span>the wave at time <i>t</i>, from <i>z</i> = &minus;<i>&lambda;</i> to <i>&lambda;</i><br>
+        Light of wavelength 580&nbsp;nm: one period <i>T</i> = <i>&lambda;</i>/<i>c</i> = 1.93&nbsp;fs.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), tt = $('tt'), play = $('play');
+  const RED = '#BE1E2D', BLUE = '#00AEEF', YEL = '#FED53A', FAINT = 'rgba(254,213,58,.35)', BG = '#002A41';
+  const SERIF = '"STIX Two Text","Times New Roman",Times,serif';
+  const T = 580e-9 / 2.998e8 * 1e15;          // period in fs
+  const STEPS = 72;                            // slider steps per period
+  let size = 500, playing = false, last = 0, frac = 0;   // frac: extra fraction of a step while playing
+
+  function layout(){
+    const w = cv.parentElement.clientWidth;
+    let h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 160; }
+    else h -= 120;
+    if (window.innerWidth <= 620) h = w;
+    size = Math.max(280, Math.min(w, h, 640));
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = cv.style.height = size + 'px';
+    cv.width = cv.height = Math.round(size * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+
+  function arrow(x1, y1, x2, y2, col, w, head){
+    const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w;
+    if (L > head) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - head * .8 * Math.cos(a), y2 - head * .8 * Math.sin(a)); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - head * Math.cos(a - .38), y2 - head * Math.sin(a - .38));
+    ctx.lineTo(x2 - head * Math.cos(a + .38), y2 - head * Math.sin(a + .38));
+    ctx.closePath(); ctx.fill();
+  }
+  function txt(s, x, y, align, size, col, italic){
+    ctx.font = `${italic ? 'italic ' : ''}${size}px ${SERIF}`; ctx.fillStyle = col; ctx.textAlign = align; ctx.fillText(s, x, y);
+  }
+
+  function draw(){
+    const step = +tt.value + frac, ph = 2 * Math.PI * step / STEPS;   // omega t
+    const P = size / 2, s = P / 3;                    // each panel is 3 units across: -1.5 to 1.5
+    const fs = Math.max(13, size * .032);
+    // panel centres; the left column is shared by TL and BL, the top row by TL and TR, so projections line up
+    const cxL = P / 2, cxR = P + P / 2, cyT = P / 2, cyB = P + P / 2;
+    const X = (cx, u) => cx + u * s, Y = (cy, v) => cy - v * s;
+    ctx.fillStyle = BG; ctx.fillRect(0, 0, size, size);
+    const re = Math.cos(ph), im = -Math.sin(ph);      // the phasor e^{-i omega t}
+
+    // ---- top left: the complex plane ----
+    ctx.strokeStyle = FAINT; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(X(cxL, -1.4), cyT); ctx.lineTo(X(cxL, 1.4), cyT); ctx.moveTo(cxL, Y(cyT, -1.4)); ctx.lineTo(cxL, Y(cyT, 1.4)); ctx.stroke();
+    txt('Re', X(cxL, 1.42), cyT + fs * 1.1, 'right', fs * .85, FAINT, false);
+    txt('Im', cxL + 6, Y(cyT, 1.3), 'left', fs * .85, FAINT, false);
+    ctx.strokeStyle = RED; ctx.lineWidth = Math.max(3, size * .008);
+    ctx.beginPath(); ctx.arc(cxL, cyT, s, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(X(cxL, 1), cyT, size * .011, 0, 2 * Math.PI); ctx.fill();
+    // the turning direction: a curved arrow outside the circle, clockwise on screen (canvas angles increase clockwise)
+    { const R2 = 1.2 * s, a0 = .25, a1 = 1.05; ctx.strokeStyle = YEL; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cxL, cyT, R2, a0, a1 - .12); ctx.stroke();
+      const ex = cxL + R2 * Math.cos(a1), ey = cyT + R2 * Math.sin(a1), bx = cxL + R2 * Math.cos(a1 - .2), by = cyT + R2 * Math.sin(a1 - .2);
+      arrow(bx, by, ex, ey, YEL, 2, size * .028); }
+    // guide lines from the tip to the two projections
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(0,174,239,.6)'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(X(cxL, re), Y(cyT, im)); ctx.lineTo(cxR, Y(cyT, im));
+    ctx.moveTo(X(cxL, re), Y(cyT, im)); ctx.lineTo(X(cxL, re), cyB); ctx.stroke(); ctx.setLineDash([]);
+    arrow(cxL, cyT, X(cxL, re), Y(cyT, im), BLUE, Math.max(3, size * .007), size * .04);
+    ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(X(cxL, re), Y(cyT, im), size * .011, 0, 2 * Math.PI); ctx.fill();
+    txt('e', X(cxL, .82), Y(cyT, 1.22), 'left', fs * 1.25, YEL, false);
+    txt('−iωt', X(cxL, .82) + fs * .7, Y(cyT, 1.22) - fs * .55, 'left', fs * .85, YEL, true);
+
+    // ---- top right: the imaginary part against z (z to the right) ----
+    arrow(X(cxR, -1.45), cyT, X(cxR, 1.45), cyT, YEL, 1.6, 10);
+    arrow(cxR, Y(cyT, -1.45), cxR, Y(cyT, 1.45), YEL, 1.6, 10);
+    txt('z', X(cxR, 1.4), cyT - 8, 'right', fs * 1.15, YEL, true);
+    txt('Im[ℰ]/ℰ₀', cxR + 8, Y(cyT, 1.3), 'left', fs, YEL, false);
+    ctx.strokeStyle = RED; ctx.lineWidth = Math.max(3, size * .008); ctx.beginPath();
+    for (let j = 0; j <= 200; j++) { const z = -1 + j / 100; const v = Math.sin(2 * Math.PI * z - ph); j ? ctx.lineTo(X(cxR, z), Y(cyT, v)) : ctx.moveTo(X(cxR, z), Y(cyT, v)); }
+    ctx.stroke();
+    ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(cxR, Y(cyT, im), size * .011, 0, 2 * Math.PI); ctx.fill();
+    txt('sin(kz − ωt)', X(cxR, 0), Y(cyT, -1.36), 'center', fs, YEL, false);
+
+    // ---- bottom left: the real part, with z running downwards ----
+    arrow(X(cxL, -1.45), cyB, X(cxL, 1.45), cyB, YEL, 1.6, 10);
+    arrow(cxL, Y(cyB, 1.45), cxL, Y(cyB, -1.45), YEL, 1.6, 10);
+    txt('z', cxL + 8, Y(cyB, -1.3), 'left', fs * 1.15, YEL, true);
+    txt('Re[ℰ]/ℰ₀', X(cxL, 1.45), cyB - 8, 'right', fs, YEL, false);
+    ctx.strokeStyle = RED; ctx.lineWidth = Math.max(3, size * .008); ctx.beginPath();
+    for (let j = 0; j <= 200; j++) { const z = -1 + j / 100; const v = Math.cos(2 * Math.PI * z - ph); j ? ctx.lineTo(X(cxL, v), Y(cyB, -z)) : ctx.moveTo(X(cxL, v), Y(cyB, -z)); }
+    ctx.stroke();
+    ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(X(cxL, re), cyB, size * .011, 0, 2 * Math.PI); ctx.fill();
+    txt('cos(kz − ωt)', X(cxL, .1), Y(cyB, 1.25), 'left', fs, YEL, false);
+
+    // ---- bottom right: the time ----
+    const t = step / STEPS * T;
+    txt('t = ' + t.toFixed(2) + ' fs', cxR, cyB - fs * .2, 'center', fs * 1.5, YEL, false);
+    txt('ωt = ' + Math.round(step / STEPS * 360) + '°', cxR, cyB + fs * 1.6, 'center', fs * 1.1, FAINT, false);
+  }
+
+  function readouts(){
+    const step = +tt.value, t = step / STEPS * T, deg = Math.round(step / STEPS * 360);
+    $('ttv').textContent = t.toFixed(2) + ' fs';
+    const re = Math.cos(2 * Math.PI * step / STEPS), im = -Math.sin(2 * Math.PI * step / STEPS);
+    const f = v => (Math.abs(v) < 5e-3 ? 0 : v).toFixed(2).replace('-', '−');
+    $('ro').innerHTML = 'At <i>z</i> = 0: <span class="m">&#x2130;/&#x2130;<sub>0</sub> = e<sup>&minus;i<i>&omega;t</i></sup></span>, <span class="m"><i>&omega;t</i></span> = ' + deg + '&deg;<br>' +
+      'real part ' + f(re) + ', imaginary part ' + f(im);
+  }
+
+  function update(){ frac = 0; readouts(); draw(); }
+  function frame(ts){
+    if (!playing) return;
+    if (last) {
+      frac += (ts - last) / 1000 * STEPS / 4;          // one period every 4 seconds
+      while (frac >= 1) { frac -= 1; tt.value = (+tt.value + 1) % (+tt.max + 1); readouts(); }
+    }
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  play.addEventListener('click', () => {
+    playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; play.classList.toggle('on', playing);
+    if (playing) { last = 0; requestAnimationFrame(frame); } else { frac = 0; draw(); }
+  });
+  $('reset').addEventListener('click', () => { playing = false; play.textContent = 'Play'; play.classList.remove('on'); tt.value = 9; update(); });
+  tt.addEventListener('input', update);
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  readouts(); layout();
+})();
+</script>
+</body>
+</html>

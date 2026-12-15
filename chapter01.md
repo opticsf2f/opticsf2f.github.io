@@ -37,6 +37,24 @@ The complex amplitude $\mathcal{E}_0$ carries the size and the phase of the wave
 - **To draw or measure the field, take the real part.** Every plot of a field on this site, like the one above, shows $\mathrm{Re}[\mathcal{E}]$; the label on the axis says so.
 - **Take the real part only at the end, and only of linear results.** Sums are safe: $\mathrm{Re}[\mathcal{E}_1] + \mathrm{Re}[\mathcal{E}_2] = \mathrm{Re}[\mathcal{E}_1 + \mathcal{E}_2]$. Products are not: $\mathrm{Re}[\mathcal{E}_1]\,\mathrm{Re}[\mathcal{E}_2] \neq \mathrm{Re}[\mathcal{E}_1\mathcal{E}_2]$. The intensity, for example, is the time average of $E^2$, which is $\tfrac{1}{2}|\mathcal{E}|^2$, not $\mathrm{Re}[\mathcal{E}^2]$.
 
+## Phasors
+
+A complex number is an arrow in the complex plane. For a wave travelling along $z$,
+
+$$
+\frac{\mathcal{E}}{\mathcal{E}_0} = \mathrm{e}^{\mathrm{i}(kz - \omega t)},
+$$
+
+so at one point, say $z = 0$, the field is the arrow $\mathrm{e}^{-\mathrm{i}\omega t}$: length 1, turning **clockwise** once every period $T = \lambda/c$. This arrow is a **phasor**. For yellow light, $\lambda = 580$&nbsp;nm, it turns once every 1.93&nbsp;fs, about $5 \times 10^{14}$ times a second.
+
+The phasor has two shadows. Its projection on the real axis is the field we measure, $\mathrm{Re}[\mathcal{E}]/\mathcal{E}_0 = \cos(kz - \omega t)$. Its projection on the imaginary axis is $\mathrm{Im}[\mathcal{E}]/\mathcal{E}_0 = \sin(kz - \omega t)$: the same wave, a quarter of a period behind. The figure draws both against $z$, with the real part turned on its side, below the phasor, so each projection lines up with the tip of the arrow.
+
+<iframe src="phasor.html" title="A phasor turning in the complex plane, and the real and imaginary parts of the wave" style="width:100%; height:640px; border:0"></iframe>
+
+**Try:** press **Play**. The phasor turns clockwise, and both waves move towards $+z$. Stop at $\omega t = 90^\circ$: the phasor points straight down, so the real part at $z = 0$ is zero and the imaginary part is $-1$. Moving along $z$ at a fixed time turns the phasor the other way, anticlockwise, by $kz$: one full turn per wavelength.
+
+Phasors make adding waves a matter of adding arrows: the length of the sum gives the amplitude, and its angle gives the phase. We use them for interference in Chapter 3, and for adding many waves in Chapters 5 and 6.
+
 ## Python code
 
-The Python code for this chapter is in the [Code Book, Chapter 1](https://opticsf2f.github.io/Opticsf2f_CodeBook/Chapter1.html).
+The Python code for this chapter is in the [Code Book, Chapter 1](https://opticsf2f.github.io/Opticsf2f_CodeBook/Chapter1.html), including the [phasor figure](https://opticsf2f.github.io/Opticsf2f_CodeBook/Phasors.html).
