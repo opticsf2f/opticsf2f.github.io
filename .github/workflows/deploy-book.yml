@@ -1,6 +1,8 @@
 name: deploy-book
 
-# Build the book and publish it to GitHub Pages whenever main changes
+# Build the book and publish it to GitHub Pages whenever main changes.
+# Two jobs, as in GitHub's own Pages workflows: the deploy job starts only once the
+# build job has finished, so the uploaded site is always registered before it is deployed.
 on:
   push:
     branches: [main]
@@ -11,16 +13,14 @@ permissions:
   pages: write
   id-token: write
 
+# One deploy at a time; let a deploy in progress finish rather than cancelling it
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy-book:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-python@v5
@@ -34,6 +34,14 @@ jobs:
       uses: actions/upload-pages-artifact@v3
       with:
         path: _build/html
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
     - name: Deploy to GitHub Pages
       id: deployment
       uses: actions/deploy-pages@v4
