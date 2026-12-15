@@ -61,11 +61,14 @@ for i, dl in enumerate(np.linspace(0, np.pi, 5)):
     ax.plot(cx + 1.2 * np.cos(ph), 1.2 * np.cos(ph - dl), color=CYAN if i % 2 == 0 else YELLOW, lw=3)
 ax.set_xlim(-8, 8); ax.set_ylim(-5, 5); ax.set_aspect("equal"); save(fig, 4)
 
-# 5 Fresnel and Fraunhofer: light through a slit, propagated with the angular spectrum (intensity)
-N = 2048; x = np.linspace(-60, 60, N); dx = x[1] - x[0]; kx = 2 * np.pi * np.fft.fftfreq(N, dx)
-E0 = (np.abs(x) < 6).astype(complex); kz = np.sqrt((2 * np.pi) ** 2 - kx ** 2 + 0j)
-zs = np.linspace(0, 400, 480); I = np.array([np.abs(np.fft.ifft(np.fft.fft(E0) * np.exp(1j * kz * z))) ** 2 for z in zs]).T
-keep = np.abs(x) < 24; fig, ax = canvas(); field(ax, I[keep] / I[keep].max() * 1.6, YEL, 0, 1); save(fig, 5)
+# 5 Fresnel and Fraunhofer: light through a slit (intensity). A wide box, so nothing wraps round,
+# and a short z range, from the near field (the slit's shadow) to the start of the far field.
+N = 8192; x = np.linspace(-240, 240, N, endpoint=False); dx = x[1] - x[0]; kx = 2 * np.pi * np.fft.fftfreq(N, dx)
+E0 = (np.abs(x) < 6).astype(complex); kz = np.sqrt((2 * np.pi) ** 2 - kx ** 2 + 0j); A0 = np.fft.fft(E0)
+zs = np.linspace(0, 110, 480); keep = np.abs(x) < 110 * H / W / 2 * 1.0 + 0
+keep = np.abs(x) < 17
+I = np.array([np.abs(np.fft.ifft(A0 * np.exp(1j * kz * z)))[keep] ** 2 for z in zs]).T
+fig, ax = canvas(); field(ax, np.clip(I / 1.6, 0, 1) ** .8, YEL, 0, 1); save(fig, 5)
 
 # 6 Fourier: the far field of a square aperture, |sinc|^2 in two dimensions, on a log scale
 fig, ax = canvas(); U, V = grid(4)
@@ -89,22 +92,48 @@ P[np.hypot(xx, yy) < 40] = np.exp(2j * np.pi * rng.random((n, n)))[np.hypot(xx, 
 S = np.abs(np.fft.fft2(np.fft.ifftshift(P))) ** 2; S = S[:int(n * H / W), :]
 fig, ax = canvas(); field(ax, S / S.mean() / 3, YEL, 0, 1); save(fig, 8)
 
-# 9 Imaging: two point images (Airy patterns) at the resolution limit
-from scipy.special import j1  # noqa: E402
-fig, ax = canvas(); Z, X = grid(8)
-airy = lambda r: (2 * j1(np.pi * r + 1e-9) / (np.pi * r + 1e-9)) ** 2
-I = airy(np.hypot(Z + 1.22 / 2 * 3, X) / 1.5 * 1) + airy(np.hypot(Z - 1.22 / 2 * 3, X) / 1.5)
-field(ax, np.clip(I, 0, 1) ** .6, YEL, 0, 1); save(fig, 9)
+# 9 Imaging: a strand of DNA, perfect and as the microscope sees it (from the lecture figure dna-psf.html)
+from PIL import Image  # noqa: E402
+CAP = os.path.join(os.path.dirname(__file__), "captures")
+im = Image.open(os.path.join(CAP, "dna-full.png")).convert("RGB")
+left = im.crop((180, 150, 520, 620)); right = im.crop((1400, 150, 1740, 620))     # strand regions, 340 x 470
+th = Image.new("RGB", (W, H), "black")
+for k, part in enumerate((left, right)):
+    part = part.resize((int(340 * H / 470), H), Image.LANCZOS); th.paste(part, (k * W // 2 + (W // 2 - part.width) // 2, 0))
+th.save(os.path.join(OUT, "ch09.png"))
 
-# 10 Spatial filtering: a grating's diffraction orders, and the image they rebuild
-fig, ax = canvas(); Z, X = grid(8)
-spots = sum(np.exp(-((Z - 2.2 * m) ** 2 + (X - 2.2) ** 2) / .25) * min(1, 3 * np.sinc(m / 2) ** 2) for m in range(-3, 4))
-img = (np.cos(2 * np.pi * Z / 2.4) > 0) * (X < -.6) * (X > -4.2) * 1.0
-field(ax, np.clip(spots * 1.2 + .8 * img, 0, 1), YEL, 0, 1); save(fig, 10)
+# 10 Spatial filtering: the stick man in a 4f system with a bar in the Fourier plane (from stick-man.html)
+im = Image.open(os.path.join(CAP, "stick-full.png")).convert("RGB")
+bg = Image.new("RGB", im.size, "white"); bg.paste(im, mask=Image.open(os.path.join(CAP, "stick-full.png")).split()[-1])
+im = bg; sc = W / im.width; im = im.resize((W, int(im.height * sc)), Image.LANCZOS)
+th = Image.new("RGB", (W, H), "white"); th.paste(im, (0, (H - im.height) // 2)); th.save(os.path.join(OUT, "ch10.png"))
 
-# 11 Beams and guides: a gaussian beam through its focus (intensity)
-fig, ax = canvas(); Z, X = grid(8); zR = 3.0; w = .9 * np.sqrt(1 + (Z / zR) ** 2)
-field(ax, (.9 / w) ** 2 * np.exp(-2 * X ** 2 / w ** 2) * 1.2, YEL, 0, 1); save(fig, 11)
+# 11 Beams and guides: a plano-convex lens focusing light, the field red/blue, with the rays traced through it
+lam, n_g = 1.0, 1.55
+N = 4096; dx = .03; x = (np.arange(N) - N / 2) * dx; kx = 2 * np.pi * np.fft.fftfreq(N, dx)
+Rs, zv, h = 11.0, 1.0, 7.0                                   # sphere radius, vertex, half-aperture
+zc = zv + Rs; zp = zc - np.sqrt(Rs ** 2 - h ** 2)            # the plane face
+dz = .025; ZM = 30.0; steps = int(ZM / dz)
+E = np.exp(-(np.abs(x) / 5.5) ** 12).astype(complex)
+kzf = np.sqrt((2 * np.pi) ** 2 - kx ** 2 + 0j); P = np.exp(1j * kzf * dz) * (np.abs(kx) < 2 * np.pi)
+xr = ZM * H / W / 2; keep = np.abs(x) < xr; frames = []
+for s in range(steps):
+    z = (s + .5) * dz
+    inside = (np.abs(x) < h) & (z < zp) & ((z - zc) ** 2 + x ** 2 < Rs ** 2)
+    E = np.fft.ifft(np.fft.fft(E) * P) * np.exp(1j * 2 * np.pi * (n_g - 1) * dz * inside)
+    if s % 2 == 0: frames.append(E[keep][::2])
+F = np.array(frames).T; amp = np.abs(F).max()
+fig, ax = canvas()
+ax.imshow(np.real(F) / (.45 * amp), cmap=RB, vmin=-1, vmax=1, origin="lower", aspect="auto", extent=[0, ZM, -xr, xr], interpolation="bilinear")
+zz = np.linspace(0, zp, 200); xx = np.sqrt(np.clip(Rs ** 2 - (zz - zc) ** 2, 0, None))
+ax.fill_between(zz, -np.minimum(xx, h), np.minimum(xx, h), color="white", alpha=.18, lw=0)
+for y0 in np.linspace(-5.25, 5.25, 15):                       # rays: refract at the sphere, then at the plane
+    zs_ = zc - np.sqrt(Rs ** 2 - y0 ** 2); nrm = np.array([zs_ - zc, y0]) / Rs; d = np.array([1.0, 0.0])
+    c1 = -nrm @ d; r = 1 / n_g; d2 = r * d + (r * c1 - np.sqrt(1 - r ** 2 * (1 - c1 ** 2))) * nrm
+    t = (zp - zs_) / d2[0]; yp = y0 + t * d2[1]
+    s1 = n_g * d2[1]; d3 = np.array([np.sqrt(1 - s1 ** 2), s1]); t3 = (ZM - zp) / d3[0]
+    ax.plot([0, zs_, zp, ZM], [y0, y0, yp, yp + t3 * d3[1]], color="white", lw=.8, alpha=.35)
+ax.set_xlim(0, ZM); ax.set_ylim(-xr, xr); save(fig, 11)
 
 # 12 Vector light fields: radial polarization, a ring of light with the field pointing outwards
 fig, ax = canvas(); Z, X = grid(5); r2 = Z ** 2 + X ** 2
