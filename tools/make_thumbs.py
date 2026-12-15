@@ -70,9 +70,14 @@ keep = np.abs(x) < 17
 I = np.array([np.abs(np.fft.ifft(A0 * np.exp(1j * kz * z)))[keep] ** 2 for z in zs]).T
 fig, ax = canvas(); field(ax, np.clip(I / 1.6, 0, 1) ** .8, YEL, 0, 1); save(fig, 5)
 
-# 6 Fourier: the far field of a square aperture, |sinc|^2 in two dimensions, on a log scale
-fig, ax = canvas(); U, V = grid(4)
-I = (np.sinc(U) * np.sinc(V)) ** 2; field(ax, np.clip(1 + np.log10(I + 1e-6) / 4, 0, 1), YEL, 0, 1); save(fig, 6)
+# 6 Fourier: the letter M and its Fourier transform (tools/captures/m-fourier.png, supplied by the author)
+from PIL import Image  # noqa: E402
+CAP = os.path.join(os.path.dirname(__file__), "captures")
+im = Image.open(os.path.join(CAP, "m-fourier.png")).convert("RGB")
+th = Image.new("RGB", (W, H), "black"); s = 234
+for k, (c0, c1) in enumerate([(2, 388), (412, 797)]):
+    th.paste(im.crop((c0, 7, c1, 392)).resize((s, s), Image.LANCZOS), (4 + k * (s + 4), (H - s) // 2))
+th.save(os.path.join(OUT, "ch06.png"))
 
 # 7 Time domain: a chirped pulse, its carrier red/blue and its envelope yellow
 fig, ax = canvas(); tt = np.linspace(-8, 8, 2000); env = np.exp(-tt ** 2 / 8)
