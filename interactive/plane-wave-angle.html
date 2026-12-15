@@ -151,32 +151,32 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     // axes
     const fs = Math.max(14, size * .045);
     ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = 1.5;
-    ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(8, cy); ctx.lineTo(cx, cy); ctx.stroke(); ctx.setLineDash([]);
     arrow(cx, cy, size - 10, cy, INK, 1.5, 9);
     arrow(cx, size - 8, cx, 10, INK, 1.5, 9);
     ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`;
     ctx.textAlign = 'right'; ctx.fillText('x', cx - 10, 10 + fs);
     if (fzB.checked) { const xw = ctx.measureText('x').width; ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`;
       ctx.fillStyle = ORANGE; ctx.fillText('Re[\u2130], ', cx - 10 - xw, 10 + fs); ctx.fillStyle = INK; }
-    // theta: arc between -z and the reversed direction of travel
-    const r = .55 * s;
-    ctx.lineWidth = 1.3; ctx.beginPath();
-    if (t >= 0) ctx.arc(cx, cy, r, Math.PI - t, Math.PI, false); else ctx.arc(cx, cy, r, Math.PI, Math.PI - t, false);
-    ctx.stroke();
-    if (Math.abs(t) > deg(6)) {
-      ctx.textAlign = 'center';
-      const rl = .8 * s, mid = Math.PI + t / 2;
-      ctx.fillText('θ', cx + rl * Math.cos(mid), cy - rl * Math.sin(mid) + fs * .35);
-    }
     // the arrow lambda n-hat: from one crest to the next, on a line through a point at the far left,
     // below the z axis (above it if the wave travels downwards), clear of the field curves
     const bz = -1.3, bx = t >= 0 ? -1.3 : 1.3, dB = bx * kx + bz * kz;   // the point, and its distance along n
     const fsh = shift - Math.round(shift), dHead = fsh + Math.ceil(dB + .5 - fsh);   // the first crest beyond it
     const hz = bz + (dHead - dB) * kz, hx = bx + (dHead - dB) * kx;
-    arrow(X(hz - kz), Y(hx - kx), X(hz), Y(hx), PURPLE, 4, 15);
-    // label lambda n-hat beside the arrow's middle, on the side away from the theta arc
-    const sg = t >= 0 ? 1 : -1;                       // the side of the arrow away from the theta arc
-    const mz = hz - .72 * kz, mx = hx - .72 * kx, nz = sg * kx, nx = -sg * kz;
+    // theta, measured at the tail of the arrow: a short dashed line along +z, and an arc from it to the arrow
+    const tz = hz - kz, tx = hx - kx, Tx = X(tz), Ty = Y(tx);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(Tx, Ty); ctx.lineTo(Tx + 1.05 * s, Ty); ctx.stroke(); ctx.setLineDash([]);
+    if (Math.abs(t) > deg(6)) {
+      const r = .55 * s; ctx.lineWidth = 1.3; ctx.beginPath();
+      ctx.arc(Tx, Ty, r, Math.min(0, -t), Math.max(0, -t)); ctx.stroke();          // canvas angles: up is negative
+      const rl = .8 * s, mid = t / 2;
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`;
+      ctx.fillText('\u03b8', Tx + rl * Math.cos(mid), Ty - rl * Math.sin(mid) + fs * .35);
+    }
+    arrow(Tx, Ty, X(hz), Y(hx), PURPLE, 4, 15);
+    // label lambda n-hat beside the arrow's middle, on the other side from the theta arc
+    const sg = t >= 0 ? 1 : -1;
+    const mz = hz - .5 * kz, mx = hx - .5 * kx, nz = -sg * kx, nx = sg * kz;
     const lx = X(mz + .3 * nz), ly = Y(mx + .3 * nx) + fs * .35;
     ctx.fillStyle = PURPLE; ctx.textAlign = 'center';
     ctx.font = `italic ${fs * 1.1}px "STIX Two Text","Times New Roman",Times,serif`;
