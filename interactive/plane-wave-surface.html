@@ -199,12 +199,45 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         label3(z0 + 1.45 * Math.cos(t / 2), x0 + 1.45 * Math.sin(t / 2), hk, 'θ', INK, `italic ${fs}px ${SERIF}`);
       }
       const tip = [z0 + Lk * kz, x0 + Lk * kx, hk];
-      line3([[z0, x0, hk], tip], '#000', 7); line3([[z0, x0, hk], tip], PURPLE, 4);
-      head3([z0, x0, hk], tip, PURPLE, 16);
+      arrow3([z0, x0, hk], tip, .055, .14, .4, [217, 166, 240]);
       label3(tip[0] + .3 * kz, tip[1] + .3 * kx, hk + .15, 'k', PURPLE, `bold ${fs * 1.1}px ${SERIF}`);
     }
   }
 
+  // a solid arrow in 3D: a shaded tube of radius r with a cone of radius rc and length lc at the end.
+  // Faces turned away from the viewer are skipped; the rest are drawn far to near.
+  function arrow3(from, to, r, rc, lc, rgb){
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit = a => mul(a, 1 / Math.hypot(...a));
+    const d = unit(sub(to, from)), e1 = unit(cross(d, [0, 0, 1])), e2 = cross(e1, d);
+    const neck = sub(to, mul(d, lc)), M = 28;
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+    const look = [sa * ce, ca * ce, -se];                                   // direction the viewer looks, in (z, x, h)
+    const light = unit(add(mul(look, -1), [0, 0, 1.1]));                    // from above the viewer
+    const ring = (c, rad, k) => { const a = 2 * Math.PI * k / M; return add(c, add(mul(e1, rad * Math.cos(a)), mul(e2, rad * Math.sin(a)))); };
+    const faces = [];
+    const face = (pts, n) => { if (dot(n, look) < 0) faces.push([pts, n]); };
+    const slope = rc / lc;
+    for (let k = 0; k < M; k++) {
+      const am = 2 * Math.PI * (k + .5) / M, radial = add(mul(e1, Math.cos(am)), mul(e2, Math.sin(am)));
+      face([ring(from, r, k), ring(from, r, k + 1), ring(neck, r, k + 1), ring(neck, r, k)], radial);              // the tube
+      face([ring(neck, rc, k), ring(neck, rc, k + 1), to], unit(add(radial, mul(d, slope))));                      // the cone
+    }
+    face(Array.from({ length: M }, (_, k) => ring(from, r, k)), mul(d, -1));                                      // the end caps
+    face(Array.from({ length: M }, (_, k) => ring(neck, rc, k)), mul(d, -1));
+    const depth = pts => pts.reduce((t, q) => t + proj(...q)[2], 0) / pts.length;
+    faces.sort((A, B) => depth(B[0]) - depth(A[0]));
+    for (const [pts, n] of faces) {
+      const lam = Math.max(0, dot(n, light)), refl = sub(mul(n, 2 * dot(n, light)), light);
+      const spec = Math.pow(Math.max(0, -dot(refl, look)), 24);
+      const c = rgb.map(v => Math.min(255, v * (.3 + .7 * lam) + 255 * .6 * spec) | 0);
+      ctx.fillStyle = ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = .7;
+      ctx.beginPath(); pts.forEach((q, i) => { const P = proj(...q); if (i) ctx.lineTo(P[0], P[1]); else ctx.moveTo(P[0], P[1]); });
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
   function line3(pts, col, w){
     ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath();
     pts.forEach((p, n) => { const s = proj(...p); if (n) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
