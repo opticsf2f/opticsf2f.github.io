@@ -109,12 +109,12 @@ im = bg; sc = W / im.width; im = im.resize((W, int(im.height * sc)), Image.LANCZ
 th = Image.new("RGB", (W, H), "white"); th.paste(im, (0, (H - im.height) // 2)); th.save(os.path.join(OUT, "ch10.png"))
 
 # 11 Beams and guides: a plano-convex lens focusing light, the field red/blue, with the rays traced through it
-lam, n_g = 1.0, 1.55
+lam, n_g = 1.0, 1.9
 N = 4096; dx = .03; x = (np.arange(N) - N / 2) * dx; kx = 2 * np.pi * np.fft.fftfreq(N, dx)
-Rs, zv, h = 11.0, 1.0, 7.0                                   # sphere radius, vertex, half-aperture
+Rs, zv, h = 10.8, 1.0, 8.5                                   # sphere radius, vertex, half-aperture
 zc = zv + Rs; zp = zc - np.sqrt(Rs ** 2 - h ** 2)            # the plane face
 dz = .025; ZM = 30.0; steps = int(ZM / dz)
-E = np.exp(-(x / 4.2) ** 2).astype(complex)          # gaussian, well inside the lens: no clipping, no side lobes
+E = np.exp(-(x / 5.2) ** 2).astype(complex)          # gaussian, well inside the lens: no clipping, no side lobes
 kzf = np.sqrt((2 * np.pi) ** 2 - kx ** 2 + 0j); P = np.exp(1j * kzf * dz) * (np.abs(kx) < 2 * np.pi)
 xr = ZM * H / W / 2; keep = np.abs(x) < xr; frames = []
 for s in range(steps):
@@ -127,7 +127,7 @@ fig, ax = canvas()
 ax.imshow(np.tanh(1.4 * np.real(F) / amp), cmap=RB, vmin=-1, vmax=1, origin="lower", aspect="auto", extent=[0, ZM, -xr, xr], interpolation="bilinear")
 zz = np.linspace(0, zp, 200); xx = np.sqrt(np.clip(Rs ** 2 - (zz - zc) ** 2, 0, None))
 ax.fill_between(zz, -np.minimum(xx, h), np.minimum(xx, h), color="white", alpha=.18, lw=0)
-for y0 in np.linspace(-5.4, 5.4, 13):                       # rays: refract at the sphere, then at the plane
+for y0 in np.linspace(-6.6, 6.6, 15):                       # rays: refract at the sphere, then at the plane
     zs_ = zc - np.sqrt(Rs ** 2 - y0 ** 2); nrm = np.array([zs_ - zc, y0]) / Rs; d = np.array([1.0, 0.0])
     c1 = -nrm @ d; r = 1 / n_g; d2 = r * d + (r * c1 - np.sqrt(1 - r ** 2 * (1 - c1 ** 2))) * nrm
     t = (zp - zs_) / d2[0]; yp = y0 + t * d2[1]
