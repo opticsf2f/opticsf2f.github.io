@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A plane wave at an angle: surface plot</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A plane wave at an angle: surface plot</h1>
+    <span class="sub">The height of the surface is the real part of the field over the <i>xz</i> plane. Its two edges show the field along <i>x</i> and along <i>z</i>.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Surface plot of a plane wave travelling at angle theta to the z axis; drag to turn it"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="th"><span>angle <i>&theta;</i></span><span class="val" id="thv"></span></label>
+        <input id="th" type="range" min="-75" max="75" step="1" value="30">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="ph"><span>phase <i>&phi;</i><sub>0</sub></span><span class="val" id="phv"></span></label>
+        <input id="ph" type="range" min="-180" max="180" step="5" value="0">
+      </div>
+      <div class="ctl readout" id="sf"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button id="normal">&theta; = 0</button>
+        <button id="t45">&theta; = 45&deg;</button>
+        <button id="reset">Reset</button>
+      </div>
+      <div class="btns">
+        <button id="vtop">View from above</button>
+        <button id="vside">View along <i>x</i></button>
+        <button id="vdef">Tilted view</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="edges" checked> Field along the edges</label>
+      <label class="tg"><input type="checkbox" id="kvec" checked> Direction of travel, <b>k</b></label>
+      <div class="key"><b>Drag the picture to turn it.</b><br>
+        <span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0<br>
+        <b style="color:#00869E">Cyan:</b> the edge at <i>z</i> = 0, <i>E</i><sub>0</sub>&thinsp;cos(2&pi;<i>ux</i> + <i>&phi;</i><sub>0</sub>). <b style="color:#9A7A00">Yellow:</b> the edge at <i>x</i> = 0, <i>E</i><sub>0</sub>&thinsp;cos(2&pi;<i>wz</i> + <i>&phi;</i><sub>0</sub>). The picture is 4&lambda; by 4&lambda;.<br>
+        Compare Optics f2f, Fig. 2.5.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const th = $('th'), ph = $('ph'), play = $('play'), edgesB = $('edges'), kB = $('kvec');
+  const INK = '#fff', PURPLE = '#D9A6F0', CYAN = '#00FFFF', YELLOW = '#FFE000';
+  const LZ = 4, LX = 4, N = 72, A = .55;            // picture size in wavelengths; quads per side; height of the field
+  const VIEW0 = { az: -.62, el: .62 };
+  let az = VIEW0.az, el = VIEW0.el, tau = 0, playing = false, last = 0, W = 400, H = 300, S = 50, ox = 0, oy = 0;
+  let order = null;                                 // quads sorted far to near, for this view
+  const deg = v => v * Math.PI / 180;
+  const fmt = (v, d = 2) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(d).replace('-', '−');
+  const SERIF = '"STIX Two Text","Times New Roman",Times,serif';
+
+  // world (z, x, h) -> screen. z and x are measured from the centre of the patch.
+  function proj(z, x, h){
+    z -= LZ / 2; x -= LX / 2;
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+    const p = z * ca - x * sa, q = z * sa + x * ca;              // across the screen, and into it
+    return [ox + S * p, oy - S * (h * ce + q * se), q * ce - h * se];
+  }
+
+  function sortQuads(){
+    const list = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const z = (i + .5) / N * LZ, x = (j + .5) / N * LX;
+      list.push([proj(z, x, 0)[2], i, j]);
+    }
+    list.sort((a, b) => b[0] - a[0]);
+    order = list;
+  }
+
+  function fit(){
+    // scale so that the patch, with its height, fills the canvas
+    let xs = [], ys = [];
+    S = 1; ox = 0; oy = 0;
+    for (const z of [0, LZ]) for (const x of [0, LX]) for (const h of [-A, A]) { const P = proj(z, x, h); xs.push(P[0]); ys.push(P[1]); }
+    const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    S = Math.min((W - 70) / w, (H - 70) / h);
+    ox = W / 2 - S * (Math.max(...xs) + Math.min(...xs)) / 2;
+    oy = H / 2 - S * (Math.max(...ys) + Math.min(...ys)) / 2;
+  }
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; }
+    else h -= 120;
+    W = Math.max(260, Math.min(w, 900));
+    H = Math.max(220, Math.min(h, Math.round(W * .78)));
+    if (window.innerWidth <= 620) H = Math.round(W * .8);
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    view();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  function view(){ fit(); sortQuads(); draw(); }
+
+  function draw(){
+    const t = deg(+th.value), p0 = deg(+ph.value), kx = Math.sin(t), kz = Math.cos(t);
+    const f = (z, x) => Math.cos(2 * Math.PI * (x * kx + z * kz) + p0 - tau);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // grid of screen points
+    const P = [], V = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const z = i / N * LZ, x = j / N * LX, v = f(z, x);
+      V.push(v); P.push(proj(z, x, A * v));
+    }
+    // light from above, front left (in the world, so the shading turns with the picture)
+    const L = [-.45, -.35, .82], ln = Math.hypot(...L);
+    const dd = LZ / N;
+    for (const [, i, j] of order) {
+      const a = j * (N + 1) + i, b = a + 1, c = a + N + 2, d = a + N + 1;
+      const v = (V[a] + V[b] + V[c] + V[d]) / 4;
+      const dz = A * (V[b] + V[c] - V[a] - V[d]) / (2 * dd), dx = A * (V[d] + V[c] - V[a] - V[b]) / (2 * dd);
+      const nl = Math.hypot(dz, dx, 1), lam = Math.max(0, (-dz * L[0] - dx * L[1] + L[2]) / (nl * ln));
+      const sh = .25 + .75 * lam, m = Math.abs(v);
+      const r = v > 0 ? 255 * (.3 + .7 * m) * sh : 30 * sh, bl = v < 0 ? 255 * (.3 + .7 * m) * sh : 30 * sh, g = 30 * sh;
+      const col = `rgb(${r | 0},${g | 0},${bl | 0})`;
+      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = .6;
+      ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.lineTo(P[c][0], P[c][1]); ctx.lineTo(P[d][0], P[d][1]);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    const fs = Math.max(13, Math.min(W, H) * .042);
+    // axes from the corner (z, x) = (0, 0)
+    const O = proj(0, 0, 0);
+    line3([[0, 0, 0], [LZ + .45, 0, 0]], INK, 1.3); head3([LZ, 0, 0], [LZ + .5, 0, 0], INK);
+    line3([[0, 0, 0], [0, LX + .45, 0]], INK, 1.3); head3([0, LX, 0], [0, LX + .5, 0], INK);
+    line3([[0, 0, 0], [0, 0, A * 1.9]], INK, 1.3); head3([0, 0, A * 1.5], [0, 0, A * 2], INK);
+    label3(LZ + .75, 0, 0, 'z', INK, `italic ${fs}px ${SERIF}`);
+    label3(0, LX + .75, 0, 'x', INK, `italic ${fs}px ${SERIF}`);
+    if (el < 1.3) label3(0, 0, A * 2.35, 'Re ℰ', INK, `${fs}px ${SERIF}`);
+    if (edgesB.checked) {
+      const ex = [], ez = [];
+      for (let n = 0; n <= 200; n++) { const s = n / 200; ex.push([0, s * LX, A * f(0, s * LX)]); ez.push([s * LZ, 0, A * f(s * LZ, 0)]); }
+      line3(ex, '#000', 6); line3(ex, CYAN, 3);
+      line3(ez, '#000', 6); line3(ez, YELLOW, 3);
+      label3(-.2, LX * .7, A * 1.5, 'ℰ₀ cos 2πux', CYAN, `${fs * .9}px ${SERIF}`, 'right');
+      label3(LZ * .5, -.2, -A * 1.9, 'ℰ₀ cos 2πwz', YELLOW, `${fs * .9}px ${SERIF}`);
+    }
+    if (kB.checked) {
+      // the direction of travel, drawn on the plane h = 0 above the surface, with theta measured from +z
+      const z0 = 1.2, x0 = t >= 0 ? .9 : LX - .9, hk = A * 1.3, Lk = 1.9;
+      const dash = [[z0, x0, hk], [z0 + Lk * 1.1, x0, hk]];
+      ctx.setLineDash([6, 5]); line3(dash, '#000', 4); line3(dash, INK, 1.6); ctx.setLineDash([]);
+      if (Math.abs(t) > deg(6)) {
+        const arc = []; for (let n = 0; n <= 30; n++) { const a = t * n / 30; arc.push([z0 + 1.1 * Math.cos(a), x0 + 1.1 * Math.sin(a), hk]); }
+        line3(arc, '#000', 4); line3(arc, INK, 1.6);
+        label3(z0 + 1.45 * Math.cos(t / 2), x0 + 1.45 * Math.sin(t / 2), hk, 'θ', INK, `italic ${fs}px ${SERIF}`);
+      }
+      const tip = [z0 + Lk * kz, x0 + Lk * kx, hk];
+      line3([[z0, x0, hk], tip], '#000', 7); line3([[z0, x0, hk], tip], PURPLE, 4);
+      head3([z0, x0, hk], tip, PURPLE, 16);
+      label3(tip[0] + .3 * kz, tip[1] + .3 * kx, hk + .15, 'k', PURPLE, `bold ${fs * 1.1}px ${SERIF}`);
+    }
+  }
+
+  function line3(pts, col, w){
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath();
+    pts.forEach((p, n) => { const s = proj(...p); if (n) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
+    ctx.stroke();
+  }
+  function head3(from, to, col, size = 11){
+    const a = proj(...from), b = proj(...to), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(b[0], b[1]);
+    ctx.lineTo(b[0] - size * Math.cos(ang - .38), b[1] - size * Math.sin(ang - .38));
+    ctx.lineTo(b[0] - size * Math.cos(ang + .38), b[1] - size * Math.sin(ang + .38));
+    ctx.closePath(); ctx.fill();
+  }
+  function label3(z, x, h, txt, col, font, align = 'center'){
+    const s = proj(z, x, h);
+    ctx.font = font; ctx.textAlign = align;
+    const tw = ctx.measureText(txt).width, x0 = align === 'right' ? s[0] - tw : align === 'center' ? s[0] - tw / 2 : s[0];
+    s[0] += Math.max(0, 6 - x0) - Math.max(0, x0 + tw - (W - 6));          // keep the label on the canvas
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)';
+    ctx.strokeText(txt, s[0], s[1] + 5); ctx.fillStyle = col; ctx.fillText(txt, s[0], s[1] + 5);
+  }
+
+  function readouts(){
+    const t = +th.value, p = +ph.value;
+    $('thv').textContent = (t < 0 ? '−' : '') + Math.abs(t) + '°';
+    $('phv').textContent = (p < 0 ? '−' : '') + Math.abs(p) + '°';
+    const sn = Math.sin(deg(t)), cs = Math.cos(deg(t));
+    const per = v => Math.abs(v) < 1e-3 ? '&infin;' : fmt(1 / Math.abs(v)) + '&thinsp;<i>&lambda;</i>';
+    $('sf').innerHTML = 'Spatial frequencies:<br>' +
+      '<span class="m" style="color:#00869E">along <i>x</i>: <i>u</i> = sin&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(sn) + '/<i>&lambda;</i></span><br>' +
+      '<span class="m" style="color:#9A7A00">along <i>z</i>: <i>w</i> = cos&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(cs) + '/<i>&lambda;</i></span><br>' +
+      'Periods: ' + per(sn) + ' along <i>x</i>, ' + per(cs) + ' along <i>z</i>';
+  }
+
+  function update(){ readouts(); draw(); }
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau = (tau + (ts - last) / 1000 * Math.PI) % (2 * Math.PI);
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  play.addEventListener('click', () => {
+    playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; play.classList.toggle('on', playing);
+    if (playing) { last = 0; requestAnimationFrame(frame); }
+  });
+  $('normal').addEventListener('click', () => { th.value = 0; update(); });
+  $('t45').addEventListener('click', () => { th.value = 45; update(); });
+  $('reset').addEventListener('click', () => {
+    th.value = 30; ph.value = 0; tau = 0; playing = false; play.textContent = 'Play'; play.classList.remove('on');
+    az = VIEW0.az; el = VIEW0.el; readouts(); view();
+  });
+  $('vtop').addEventListener('click', () => { az = 0; el = Math.PI / 2 - 1e-3; view(); });
+  $('vside').addEventListener('click', () => { az = 0; el = .02; view(); });
+  $('vdef').addEventListener('click', () => { az = VIEW0.az; el = VIEW0.el; view(); });
+  [th, ph].forEach(e => e.addEventListener('input', update));
+  [edgesB, kB].forEach(e => e.addEventListener('change', update));
+  // drag to turn: across turns about the vertical, up and down tilts
+  let drag = null;
+  cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, az, el]; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    az = drag[2] - (e.clientX - drag[0]) * .008;
+    el = Math.max(.02, Math.min(Math.PI / 2 - 1e-3, drag[3] + (e.clientY - drag[1]) * .008));
+    view();
+  });
+  const end = () => { drag = null; cv.style.cursor = ''; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  readouts(); layout();
+})();
+</script>
+</body>
+</html>

@@ -38,6 +38,12 @@ This is the link between direction and pattern at the heart of Fourier optics: *
 
 **The phase.** The slider $\phi_0$ shifts the whole pattern without changing its spatial frequencies: it sets the value of the field at the origin. The small dial at the top right shows this as a **phasor**, an arrow at angle $\phi_0$ whose projection on the real axis is the field at the origin. Press **Play** and the arrow turns: the field at the origin is $E_0\cos(\phi_0 - \omega t)$. Phasors are introduced properly in {ref}`phasors`.
 
+**The same wave as a surface.** Instead of colours, we can plot the real part of the field as the height of a surface over the $xz$ plane, as in Optics f2f, Fig. 2.5. The ridges are the crests. Along the edge at $z = 0$ the surface traces $E_0\cos(2\pi ux + \phi_0)$ (cyan), and along the edge at $x = 0$ it traces $E_0\cos(2\pi wz + \phi_0)$ (yellow).
+
+<iframe src="plane-wave-surface.html" title="Surface plot of a plane wave at an angle: the height is the real part of the field over the xz plane" style="width:100%; height:640px; border:0"></iframe>
+
+**Try:** drag the picture to turn it. Press **View from above** to get back the colour map of the first figure, and **View along *x*** to see the wave side on. Change $\theta$: at $\theta = 0$ the cyan edge is flat, and at $\theta = 45^\circ$ the two edges have the same period.
+
 ## Real fields and complex notation
 
 The figure plots a **real** field: red where $E > 0$, blue where $E < 0$. A field you could measure is always real.
