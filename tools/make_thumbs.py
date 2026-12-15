@@ -114,7 +114,7 @@ N = 4096; dx = .03; x = (np.arange(N) - N / 2) * dx; kx = 2 * np.pi * np.fft.fft
 Rs, zv, h = 11.0, 1.0, 7.0                                   # sphere radius, vertex, half-aperture
 zc = zv + Rs; zp = zc - np.sqrt(Rs ** 2 - h ** 2)            # the plane face
 dz = .025; ZM = 30.0; steps = int(ZM / dz)
-E = np.exp(-(np.abs(x) / 5.5) ** 12).astype(complex)
+E = np.exp(-(x / 4.2) ** 2).astype(complex)          # gaussian, well inside the lens: no clipping, no side lobes
 kzf = np.sqrt((2 * np.pi) ** 2 - kx ** 2 + 0j); P = np.exp(1j * kzf * dz) * (np.abs(kx) < 2 * np.pi)
 xr = ZM * H / W / 2; keep = np.abs(x) < xr; frames = []
 for s in range(steps):
@@ -122,12 +122,12 @@ for s in range(steps):
     inside = (np.abs(x) < h) & (z < zp) & ((z - zc) ** 2 + x ** 2 < Rs ** 2)
     E = np.fft.ifft(np.fft.fft(E) * P) * np.exp(1j * 2 * np.pi * (n_g - 1) * dz * inside)
     if s % 2 == 0: frames.append(E[keep][::2])
-F = np.array(frames).T; amp = np.abs(F).max()
+F = np.array(frames).T; amp = 1.0                    # the input peak: the focus saturates
 fig, ax = canvas()
-ax.imshow(np.real(F) / (.45 * amp), cmap=RB, vmin=-1, vmax=1, origin="lower", aspect="auto", extent=[0, ZM, -xr, xr], interpolation="bilinear")
+ax.imshow(np.tanh(1.4 * np.real(F) / amp), cmap=RB, vmin=-1, vmax=1, origin="lower", aspect="auto", extent=[0, ZM, -xr, xr], interpolation="bilinear")
 zz = np.linspace(0, zp, 200); xx = np.sqrt(np.clip(Rs ** 2 - (zz - zc) ** 2, 0, None))
 ax.fill_between(zz, -np.minimum(xx, h), np.minimum(xx, h), color="white", alpha=.18, lw=0)
-for y0 in np.linspace(-5.25, 5.25, 15):                       # rays: refract at the sphere, then at the plane
+for y0 in np.linspace(-5.4, 5.4, 13):                       # rays: refract at the sphere, then at the plane
     zs_ = zc - np.sqrt(Rs ** 2 - y0 ** 2); nrm = np.array([zs_ - zc, y0]) / Rs; d = np.array([1.0, 0.0])
     c1 = -nrm @ d; r = 1 / n_g; d2 = r * d + (r * c1 - np.sqrt(1 - r ** 2 * (1 - c1 ** 2))) * nrm
     t = (zp - zs_) / d2[0]; yp = y0 + t * d2[1]
