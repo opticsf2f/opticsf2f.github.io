@@ -38,12 +38,48 @@ def field(ax, f, cmap=RB, vmin=-1, vmax=1, ext=None):
     ax.imshow(f, cmap=cmap, vmin=vmin, vmax=vmax, origin="lower", aspect="auto", extent=ext, interpolation="bilinear")
 
 
-# 1 Light as a wave: a tilted plane wave, with the field along x and z
-fig, ax = canvas(); Z, X = grid(3)
-t = np.radians(30); field(ax, np.cos(2 * np.pi * (X * np.sin(t) + Z * np.cos(t))), ext=[-3, 3, -1.875, 1.875])
-z = np.linspace(-3, 3, 400); ax.plot(z, .45 * np.cos(2 * np.pi * z * np.cos(t)), color=YELLOW, lw=3)
-x = np.linspace(-1.875, 1.875, 400); ax.plot(.45 * np.cos(2 * np.pi * x * np.sin(t)), x, color=CYAN, lw=3)
-ax.set_xlim(-3, 3); ax.set_ylim(-1.875, 1.875); save(fig, 1)
+# 1 Light as a wave: a tilted plane wave as a surface plot, drawn as in interactive/plane-wave-surface.html
+# (after Optics f2f, Fig. 2.5): height = Re E, red/blue with shading, cyan and yellow edges
+from matplotlib.collections import PolyCollection
+def ch01():
+    LZ, LX, N, A = 4.0, 4.0, 90, .55
+    az, el = -.62, .62
+    t = np.radians(30); kx, kz = np.sin(t), np.cos(t)
+    ca, sa, ce, se = np.cos(az), np.sin(az), np.cos(el), np.sin(el)
+    def proj(z, x, h):
+        z = z - LZ / 2; x = x - LX / 2
+        p = z * ca - x * sa; q = z * sa + x * ca
+        return p, h * ce + q * se, q * ce - h * se
+    f = lambda z, x: np.cos(2 * np.pi * (x * kx + z * kz))
+    zz, xx = np.meshgrid(np.linspace(0, LZ, N + 1), np.linspace(0, LX, N + 1))
+    V = f(zz, xx); P, Q, D = proj(zz, xx, A * V)
+    L = np.array([-.45, -.35, .82]); L /= np.linalg.norm(L)
+    polys, cols, dep = [], [], []
+    dd = LZ / N
+    for j in range(N):
+        for i in range(N):
+            a, b, c, d = (j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)
+            v = (V[a] + V[b] + V[c] + V[d]) / 4
+            dz = A * (V[b] + V[c] - V[a] - V[d]) / (2 * dd); dx = A * (V[d] + V[c] - V[a] - V[b]) / (2 * dd)
+            lam = max(0, (-dz * L[0] - dx * L[1] + L[2]) / np.sqrt(dz * dz + dx * dx + 1))
+            sh = .45 + .55 * lam; m = abs(v); hi = (.3 + .7 * m) * sh; lo = 30 / 255 * sh
+            cols.append((hi if v > 0 else lo, lo, hi if v < 0 else lo))
+            polys.append([(P[k], Q[k]) for k in (a, b, c, d)])
+            dep.append(D[j, i] + D[j + 1, i + 1])
+    order = np.argsort(dep)[::-1]
+    fig, ax = canvas()
+    ax.add_collection(PolyCollection([polys[k] for k in order], facecolors=[cols[k] for k in order],
+                                     edgecolors=[cols[k] for k in order], linewidths=.4))
+    s = np.linspace(0, 1, 300)
+    for zs, xs, col in ((0 * s, s * LX, CYAN), (s * LZ, 0 * s, YELLOW)):
+        p, q, _ = proj(zs, xs, A * f(zs, xs))
+        ax.plot(p, q, color="k", lw=6, solid_capstyle="round"); ax.plot(p, q, color=col, lw=3, solid_capstyle="round")
+    ps = P.ravel(); qs = Q.ravel()
+    pc, qc, sp, sq = (max(ps) + min(ps)) / 2, (max(qs) + min(qs)) / 2, max(ps) - min(ps), max(qs) - min(qs)
+    s_ = max(sp / (W - 16), sq / (H - 16))
+    ax.set_xlim(pc - s_ * W / 2, pc + s_ * W / 2); ax.set_ylim(qc - s_ * H / 2, qc + s_ * H / 2)
+    save(fig, 1)
+ch01()
 
 # 2 One wave: plane or curved: circular waves from a point
 fig, ax = canvas(); Z, X = grid(8); R = np.hypot(Z + 9, X)

@@ -1,4 +1,4 @@
-# <a href="https://global.oup.com/academic/product/optics-f2f-9780198786795">Optics f2f</a>
+# Optics f2f
 
 Interactive figures and simulations to go with the book <a href="https://global.oup.com/academic/product/optics-f2f-9780198786795">Optics f2f</a> by C. S. Adams and I. G. Hughes (Oxford University Press, 2020).
 
