@@ -1,6 +1,41 @@
 # Light as a wave
 
-*Interactive figures for Chapter 1 of Optics f2f: coming soon.*
+## A plane wave at an angle: spatial frequency
+
+A plane wave of wavelength $\lambda$ travelling in the $x$–$z$ plane, at an angle $\theta$ to the $z$ axis, has electric field
+
+$$
+E(x, z, t) = E_0 \cos\left(kx\sin\theta + kz\cos\theta - \omega t + \phi_0\right), \qquad k = \frac{2\pi}{\lambda}.
+$$
+
+The crests are straight lines, one wavelength apart, at right angles to the direction of travel. Now look along a line across the beam, the $x$ axis ($z = 0$). At one moment the field there is
+
+$$
+E(x, 0, 0) = E_0 \cos\left(2\pi u x + \phi_0\right), \qquad u = \frac{\sin\theta}{\lambda}.
+$$
+
+The field repeats every $1/|u| = \lambda/|\sin\theta|$ along $x$. The number of cycles per unit length, $u$, is the **spatial frequency**. A wave travelling straight along $z$ has $u = 0$: the field is the same all the way across. The more the wave is tilted, the faster the field varies across $x$, up to $u = 1/\lambda$ for a wave travelling along $x$ itself.
+
+This is the link between direction and pattern at the heart of Fourier optics: **each spatial frequency across a plane belongs to a plane wave travelling at one angle**. A pattern with fine detail contains high spatial frequencies, so it sends light out at large angles.
+
+<iframe src="plane-wave-angle.html" title="A plane wave at an angle: its wavefronts, and the real part of its field along the x axis" style="width:100%; height:640px; border:0"></iframe>
+
+**Try:** set $\theta = 0$, and the field along $x$ (green) is flat. Increase $\theta$ and watch the period along $x$ shrink; at $\theta = 30^\circ$ it is exactly $2\lambda$. Press **Play** to see the crests move: the pattern along $x$ slides sideways, but its period stays the same.
+
+## Real fields and complex notation
+
+The figure plots a **real** field: red where $E > 0$, blue where $E < 0$. A field you could measure is always real.
+
+It is much easier to calculate with complex exponentials than with cosines, so we usually write
+
+$$
+E = \mathrm{Re}\left[\mathcal{E}\right], \qquad \mathcal{E} = \mathcal{E}_0\, \mathrm{e}^{\mathrm{i}(kx\sin\theta + kz\cos\theta - \omega t)}, \qquad \mathcal{E}_0 = E_0\,\mathrm{e}^{\mathrm{i}\phi_0}.
+$$
+
+The complex amplitude $\mathcal{E}_0$ carries the size and the phase of the wave together, and adding waves, shifting them or differentiating them is just algebra with exponentials. But $\mathcal{E}$ itself is not the field. Two rules:
+
+- **To draw or measure the field, take the real part.** Every plot of a field on this site, like the one above, shows $\mathrm{Re}[\mathcal{E}]$; the label on the axis says so.
+- **Take the real part only at the end, and only of linear results.** Sums are safe: $\mathrm{Re}[\mathcal{E}_1] + \mathrm{Re}[\mathcal{E}_2] = \mathrm{Re}[\mathcal{E}_1 + \mathcal{E}_2]$. Products are not: $\mathrm{Re}[\mathcal{E}_1]\,\mathrm{Re}[\mathcal{E}_2] \neq \mathrm{Re}[\mathcal{E}_1\mathcal{E}_2]$. The intensity, for example, is the time average of $E^2$, which is $\tfrac{1}{2}|\mathcal{E}|^2$, not $\mathrm{Re}[\mathcal{E}^2]$.
 
 ## Python code
 
