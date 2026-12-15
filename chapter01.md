@@ -34,7 +34,7 @@ This is the link between direction and pattern at the heart of Fourier optics: *
 
 <iframe src="plane-wave-angle.html" title="A plane wave at an angle: its wavefronts, the real part of its field along the x and z axes, and the phasor at the origin" style="width:100%; height:640px; border:0"></iframe>
 
-**Try:** set $\theta = 0$: the field along $x$ (green) is flat, and the field along $z$ (orange) repeats every $\lambda$. Increase $\theta$ and watch the period along $x$ shrink while the period along $z$ grows; at $\theta = 30^\circ$ the period along $x$ is exactly $2\lambda$. Press **θ = 45°**: the two periods are equal, $\sqrt{2}\lambda$. Press **Play** to see the crests move: both patterns slide, but their periods stay the same.
+**Try:** set $\theta = 0$: the field along $x$ (cyan) is flat, and the field along $z$ (yellow) repeats every $\lambda$. Increase $\theta$ and watch the period along $x$ shrink while the period along $z$ grows; at $\theta = 30^\circ$ the period along $x$ is exactly $2\lambda$. Press **θ = 45°**: the two periods are equal, $\sqrt{2}\lambda$. Press **Play** to see the crests move: both patterns slide, but their periods stay the same.
 
 **The phase.** The slider $\phi_0$ shifts the whole pattern without changing its spatial frequencies: it sets the value of the field at the origin. The small dial at the top right shows this as a **phasor**, an arrow at angle $\phi_0$ whose projection on the real axis is the field at the origin. Press **Play** and the arrow turns: the field at the origin is $E_0\cos(\phi_0 - \omega t)$. Phasors are introduced properly in {ref}`phasors`.
 

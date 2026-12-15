@@ -71,12 +71,12 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         <button id="reset">Reset</button>
       </div>
       <label class="tg"><input type="checkbox" id="map" checked> Colour map of Re&thinsp;<span class="m">&#x2130;</span></label>
-      <label class="tg"><input type="checkbox" id="fx" checked> Field along <i>x</i> <span style="color:#1E7B3A">(green)</span></label>
-      <label class="tg"><input type="checkbox" id="fz" checked> Field along <i>z</i> <span style="color:#C25E00">(orange)</span></label>
+      <label class="tg"><input type="checkbox" id="fx" checked> Field along <i>x</i> <span style="color:#00869E">(cyan)</span></label>
+      <label class="tg"><input type="checkbox" id="fz" checked> Field along <i>z</i> <span style="color:#9A7A00">(yellow)</span></label>
       <label class="tg"><input type="checkbox" id="showf"> Show the formulas</label>
       <div class="formula" id="formula" hidden></div>
       <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0<br>
-        Faint white lines: wave crests, one wavelength &lambda; apart. <b style="color:#1E7B3A">Green:</b> Re[&#x2130;] along the <i>x</i> axis (<i>z</i> = 0), plotted sideways. <b style="color:#C25E00">Orange:</b> Re[&#x2130;] along the <i>z</i> axis (<i>x</i> = 0), plotted upwards. For both, the displacement is field, not distance.<br>
+        Faint white lines: wave crests, one wavelength &lambda; apart. <b style="color:#00869E">Cyan:</b> Re[&#x2130;] along the <i>x</i> axis (<i>z</i> = 0), plotted sideways. <b style="color:#9A7A00">Yellow:</b> Re[&#x2130;] along the <i>z</i> axis (<i>x</i> = 0), plotted upwards. For both, the displacement is field, not distance.<br>
         <b>Top right:</b> the phasor of the field at the origin, &#x2130;(0, 0, <i>t</i>)/<i>E</i><sub>0</sub> = e<sup>i(<i>&phi;</i><sub>0</sub> &minus; <i>&omega;t</i>)</sup>. Its angle is the phase; its projection on the real axis is the colour at the origin.</div>
     </div>
   </div>
@@ -87,7 +87,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
   const th = $('th'), ph = $('ph'), play = $('play'), mapBox = $('map'), showf = $('showf'), formula = $('formula'), fxB = $('fx'), fzB = $('fz');
-  const RED = [255, 0, 0], BLUE = [0, 0, 255], INK = '#fff', GREY = 'rgba(255,255,255,.35)', PURPLE = '#D9A6F0', GREEN = '#3DDC6E', ORANGE = '#FF9F1C';
+  const RED = [255, 0, 0], BLUE = [0, 0, 255], INK = '#fff', GREY = 'rgba(255,255,255,.35)', PURPLE = '#D9A6F0', GREEN = '#00FFFF', ORANGE = '#FFE000';
   const L = 2.4;               // half-width of the picture, in wavelengths
   let tau = 0, playing = false, last = 0, size = 400;
   const off = document.createElement('canvas'), N = 180;   // the colour map, drawn small and scaled up
@@ -245,8 +245,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     const sn = Math.sin(deg(t)), cs = Math.cos(deg(t));
     const per = v => Math.abs(v) < 1e-3 ? '&infin;' : fmt(1 / Math.abs(v)) + '&thinsp;<i>&lambda;</i>';
     $('sf').innerHTML = 'Spatial frequencies:<br>' +
-      '<span class="m" style="color:#1E7B3A">along <i>x</i>: <i>u</i> = sin&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(sn) + '/<i>&lambda;</i></span><br>' +
-      '<span class="m" style="color:#C25E00">along <i>z</i>: <i>w</i> = cos&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(cs) + '/<i>&lambda;</i></span><br>' +
+      '<span class="m" style="color:#00869E">along <i>x</i>: <i>u</i> = sin&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(sn) + '/<i>&lambda;</i></span><br>' +
+      '<span class="m" style="color:#9A7A00">along <i>z</i>: <i>w</i> = cos&thinsp;<i>&theta;</i>/<i>&lambda;</i> = ' + fmt(cs) + '/<i>&lambda;</i></span><br>' +
       'Periods: ' + per(sn) + ' along <i>x</i>, ' + per(cs) + ' along <i>z</i><br>' +
       '<span class="m"><i>u</i><sup>2</sup> + <i>w</i><sup>2</sup> = 1/<i>&lambda;</i><sup>2</sup></span>' + (Math.abs(t) === 45 ? '; at 45&deg;, <i>u</i> = <i>w</i>' : '');
     formula.hidden = !showf.checked;
