@@ -19,7 +19,7 @@
   .sub{color:var(--muted);font-size:.95rem}
   .wrap{display:flex;gap:14px;align-items:flex-start}
   .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
-  canvas{display:block;border:1px solid var(--border);border-radius:10px;background:#fff;touch-action:none}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
   .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
   .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
   .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
@@ -75,8 +75,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       <label class="tg"><input type="checkbox" id="fz" checked> Field along <i>z</i> <span style="color:#C25E00">(orange)</span></label>
       <label class="tg"><input type="checkbox" id="showf"> Show the formulas</label>
       <div class="formula" id="formula" hidden></div>
-      <div class="key"><span class="sw" style="background:#BE1E2D"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00AEEF"></span>Re&thinsp;&#x2130; &lt; 0<br>
-        Grey lines: wave crests, one wavelength &lambda; apart. <b style="color:#1E7B3A">Green:</b> Re[&#x2130;] along the <i>x</i> axis (<i>z</i> = 0), plotted sideways. <b style="color:#C25E00">Orange:</b> Re[&#x2130;] along the <i>z</i> axis (<i>x</i> = 0), plotted upwards. For both, the displacement is field, not distance.<br>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0<br>
+        Faint white lines: wave crests, one wavelength &lambda; apart. <b style="color:#1E7B3A">Green:</b> Re[&#x2130;] along the <i>x</i> axis (<i>z</i> = 0), plotted sideways. <b style="color:#C25E00">Orange:</b> Re[&#x2130;] along the <i>z</i> axis (<i>x</i> = 0), plotted upwards. For both, the displacement is field, not distance.<br>
         <b>Top right:</b> the phasor of the field at the origin, &#x2130;(0, 0, <i>t</i>)/<i>E</i><sub>0</sub> = e<sup>i(<i>&phi;</i><sub>0</sub> &minus; <i>&omega;t</i>)</sup>. Its angle is the phase; its projection on the real axis is the colour at the origin.</div>
     </div>
   </div>
@@ -87,7 +87,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
   const th = $('th'), ph = $('ph'), play = $('play'), mapBox = $('map'), showf = $('showf'), formula = $('formula'), fxB = $('fx'), fzB = $('fz');
-  const RED = [190, 30, 45], BLUE = [0, 174, 239], INK = '#002A41', GREY = '#8a8f94', PURPLE = '#68246D', GREEN = '#1E7B3A', ORANGE = '#C25E00';
+  const RED = [255, 0, 0], BLUE = [0, 0, 255], INK = '#fff', GREY = 'rgba(255,255,255,.35)', PURPLE = '#D9A6F0', GREEN = '#3DDC6E', ORANGE = '#FF9F1C';
   const L = 2.4;               // half-width of the picture, in wavelengths
   let tau = 0, playing = false, last = 0, size = 400;
   const off = document.createElement('canvas'), N = 180;   // the colour map, drawn small and scaled up
@@ -120,7 +120,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     const s = size / (2 * L), cx = size / 2, cy = size / 2;      // px per wavelength; origin at the centre
     const kx = Math.sin(t), kz = Math.cos(t);                   // direction of travel (x up, z right)
     const X = z => cx + z * s, Y = x => cy - x * s;
-    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, size, size);
     // colour map of Re E = cos(2pi(x sin t + z cos t) + phi0 - tau)
     if (mapBox.checked) {
       const d = img.data;
@@ -129,8 +129,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         for (let i = 0; i < N; i++) {
           const z = -L + (i + .5) / N * 2 * L;
           const v = Math.cos(2 * Math.PI * (x * kx + z * kz) + p0 - tau);
-          const c = v > 0 ? RED : BLUE, a = .38 * Math.abs(v), k = 4 * (j * N + i);
-          d[k] = 255 + (c[0] - 255) * a; d[k + 1] = 255 + (c[1] - 255) * a; d[k + 2] = 255 + (c[2] - 255) * a; d[k + 3] = 255;
+          const c = v > 0 ? RED : BLUE, a = Math.abs(v), k = 4 * (j * N + i);
+          d[k] = c[0] * a; d[k + 1] = c[1] * a; d[k + 2] = c[2] * a; d[k + 3] = 255;
         }
       }
       octx.putImageData(img, 0, 0);
@@ -151,7 +151,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     // axes
     const fs = Math.max(14, size * .045);
     ctx.strokeStyle = INK; ctx.fillStyle = INK; ctx.lineWidth = 1.5;
-    arrow(cx, cy, size - 10, cy, INK, 1.5, 9);
+    arrow(10, cy, size - 10, cy, INK, 1.5, 9);
     arrow(cx, size - 8, cx, 10, INK, 1.5, 9);
     ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`;
     ctx.textAlign = 'right'; ctx.fillText('x', cx - 10, 10 + fs);
@@ -207,7 +207,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     }
     // the phasor of the field at the origin, top right: e^{i(phi0 - omega t)}
     { const R = size * .085, pcx = size - R - 14, pcy = R + 14, a = p0 - tau;
-      ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.beginPath(); ctx.arc(pcx, pcy, R * 1.35, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.8)'; ctx.beginPath(); ctx.arc(pcx, pcy, R * 1.35, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.strokeStyle = GREY; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(pcx - R * 1.2, pcy); ctx.lineTo(pcx + R * 1.2, pcy); ctx.moveTo(pcx, pcy - R * 1.2); ctx.lineTo(pcx, pcy + R * 1.2); ctx.stroke();
       ctx.beginPath(); ctx.arc(pcx, pcy, R, 0, 2 * Math.PI); ctx.stroke();
