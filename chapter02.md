@@ -1,5 +1,27 @@
 # One wave: plane or curved
 
+## Plane and spherical waves
+
+This chapter is about one wave at a time, and the two shapes it most often takes (Optics f2f, Section 2.2 and Fig. 2.1). A **plane wave** has flat wave fronts: in any plane at right angles to its direction of travel, the phase is the same everywhere. In the scalar approximation (eqn (2.10)),
+
+$$
+\mathcal{E} = E_0\,\mathrm{e}^{\mathrm{i}(k_x x + k_y y + k_z z)}\,.
+$$
+
+A **spherical wave** spreads out from a point source. Its wave fronts are spheres centred on the source, with a radius of curvature equal to the distance $r'$ from the source (eqn (2.33)),
+
+$$
+\mathcal{E} = \frac{E_\mathrm{s}}{\mathrm{i}kr'}\,\mathrm{e}^{\mathrm{i}(kr' - \omega t)}\,.
+$$
+
+The amplitude falls as $1/r'$, because the same power is spread over a sphere whose area grows as $r'^2$. Along the direction of travel the two waves change phase in the same way; across it, the plane wave's phase is uniform, while the spherical wave's phase changes with the distance $\rho$ from the axis, by about $k\rho^2/2r'$.
+
+<iframe src="plane-spherical.html" title="Surface plots of a plane wave and a spherical wave, side by side, with the source distance adjustable" style="width:100%; height:820px; border:0"></iframe>
+
+**Try:** drag the picture to turn it, and compare the yellow lines across the front edge: flat for the plane wave, curved for the spherical wave. Then move the source back. Far from its source, a spherical wave is very nearly a plane wave over any small region (Fig. 2.2).
+
+We start with plane waves: how they travel into a medium and inside it, how they are reflected at a surface and by thin films, and how a medium whose refractive index depends on the colour separates white light. At the end of the chapter we put the two shapes together: a piece of glass shaped as a lens converts a plane wave into a spherical wave, and a spherical wave back into a plane wave.
+
 ## Refractive index: a plane wave in a medium
 
 Inside a medium of refractive index $n$, the magnitude of the wave vector $k$ is replaced by $nk$ (Optics f2f, Section 2.6, eqns (2.17) and (2.18)):

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plane and spherical waves</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Plane and spherical waves</h1>
+    <span class="sub">The height of each surface is the real part of the field in a plane. Left: a plane wave, with flat wave fronts. Right: a spherical wave from a point source, with curved wave fronts.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Surface plots of a plane wave and a spherical wave side by side; drag to turn them"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="rr"><span>distance from the source to the front edge</span><span class="val" id="rrv"></span></label>
+        <input id="rr" type="range" min="0" max="1" step="0.005" value="0">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button id="vtop">View from above</button>
+        <button id="vside">View along <i>x</i></button>
+        <button id="vdef">Tilted view</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="lines" checked> Field along and across the direction of travel</label>
+      <label class="tg"><input type="checkbox" id="kvec" checked> Direction of travel, <b>k</b></label>
+      <div class="key"><b>Drag the picture to turn it.</b><br>
+        <span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; Each patch is 5&lambda; by 5&lambda;.<br>
+        <b style="color:#00869E">Cyan:</b> the field along the direction of travel: the phase varies in the same way for both. <b style="color:#9A7A00">Yellow:</b> the field across the front edge: uniform for the plane wave; for the spherical wave the phase changes, roughly quadratically, away from the axis.<br>
+        The spherical wave's amplitude falls as 1/<i>r</i> (capped near the source). Move the source back: the wave fronts flatten and the spherical wave looks more and more like a plane wave. Compare Optics f2f, Figs. 2.1 and 2.2.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const rr = $('rr'), play = $('play'), linesB = $('lines'), kB = $('kvec');
+  const INK = '#fff', PURPLE = '#D9A6F0', CYAN = '#00FFFF', YELLOW = '#FFE000';
+  const LZ = 5, LX = 5, N = 64, A = .5;
+  const VIEW0 = { az: -.55, el: .6 };
+  let az = VIEW0.az, el = VIEW0.el, tau = 0, playing = false, last = 0, W = 800, H = 380, S = 40, ox = 0, oy = 0, order = null, OX = [0, 0];
+  const SERIF = '"STIX Two Text","Times New Roman",Times,serif';
+  // source distance from the front edge: 2.5 (the centre of the patch) to 200 wavelengths, on a log scale
+  const Rsrc = () => 2.5 * Math.pow(80, +rr.value);
+
+  function proj(z, x, h){
+    z -= LZ / 2; x -= LX / 2;
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+    const p = z * ca - x * sa, q = z * sa + x * ca;
+    return [ox + S * p, oy - S * (h * ce + q * se), q * ce - h * se];
+  }
+  function sortQuads(){
+    const list = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) list.push([proj((i + .5) / N * LZ, (j + .5) / N * LX, 0)[2], i, j]);
+    list.sort((a, b) => b[0] - a[0]); order = list;
+  }
+  function fit(){
+    // both panels share one scale; each gets half the width
+    let xs = [], ys = []; S = 1; ox = 0; oy = 0;
+    for (const z of [0, LZ + 1.6]) for (const x of [0, LX]) for (const h of [-1.6 * A, 1.6 * A]) { const P = proj(z, x, h); xs.push(P[0]); ys.push(P[1]); }
+    const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    S = Math.min((W / 2 - 30) / w, (H - 60) / h);
+    const cx = S * (Math.max(...xs) + Math.min(...xs)) / 2;
+    OX = [W / 4 - cx, 3 * W / 4 - cx];
+    oy = H / 2 + 14 - S * (Math.max(...ys) + Math.min(...ys)) / 2;
+  }
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 960)); H = Math.max(200, Math.min(h, Math.round(W * .5)));
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    view();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  function view(){ fit(); sortQuads(); draw(); }
+
+  function surface(f){
+    const P = [], V = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const z = i / N * LZ, x = j / N * LX, v = f(z, x); V.push(v); P.push(proj(z, x, A * v)); }
+    const L = [-.45, -.35, .82], ln = Math.hypot(...L), dd = LZ / N;
+    for (const [, i, j] of order) {
+      const a = j * (N + 1) + i, b = a + 1, c = a + N + 2, d = a + N + 1;
+      const v = (V[a] + V[b] + V[c] + V[d]) / 4;
+      const dz = A * (V[b] + V[c] - V[a] - V[d]) / (2 * dd), dx = A * (V[d] + V[c] - V[a] - V[b]) / (2 * dd);
+      const nl = Math.hypot(dz, dx, 1), lam = Math.max(0, (-dz * L[0] - dx * L[1] + L[2]) / (nl * ln));
+      const sh = .25 + .75 * lam, m = Math.min(1, Math.abs(v));
+      const r = v > 0 ? 255 * (.3 + .7 * m) * sh : 30 * sh, bl = v < 0 ? 255 * (.3 + .7 * m) * sh : 30 * sh, g = 30 * sh;
+      const col = `rgb(${r | 0},${g | 0},${bl | 0})`;
+      ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = .6;
+      ctx.beginPath(); ctx.moveTo(P[a][0], P[a][1]); ctx.lineTo(P[b][0], P[b][1]); ctx.lineTo(P[c][0], P[c][1]); ctx.lineTo(P[d][0], P[d][1]);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  function draw(){
+    const R = Rsrc(), zs = LZ - R, xs = LX / 2;
+    const plane = (z, x) => Math.cos(2 * Math.PI * z - tau);
+    const sph = (z, x) => { const r = Math.hypot(z - zs, x - xs); return R / Math.max(r, R / 1.6) * Math.cos(2 * Math.PI * (r - R + LZ) - tau); };
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const fs = Math.max(12, Math.min(W / 2, H) * .045);
+    [[plane, 'Plane wave'], [sph, 'Spherical wave']].forEach(([f, title], k) => {
+      ox = OX[k];
+      surface(f);
+      line3([[0, 0, 0], [LZ + .4, 0, 0]], INK, 1.2); head3([LZ, 0, 0], [LZ + .45, 0, 0], INK);
+      line3([[0, 0, 0], [0, LX + .4, 0]], INK, 1.2); head3([0, LX, 0], [0, LX + .45, 0], INK);
+      label3(LZ + .7, 0, 0, 'z', INK, `italic ${fs}px ${SERIF}`);
+      label3(0, LX + .7, 0, 'x', INK, `italic ${fs}px ${SERIF}`);
+      if (linesB.checked) {
+        const al = [], ac = [];
+        for (let n = 0; n <= 240; n++) { const s = n / 240; al.push([s * LZ, xs, A * f(s * LZ, xs)]); ac.push([LZ, s * LX, A * f(LZ, s * LX)]); }
+        line3(al, '#000', 6); line3(al, CYAN, 2.8);
+        line3(ac, '#000', 6); line3(ac, YELLOW, 2.8);
+      }
+      if (kB.checked) {
+        const tip = [LZ + 1.5, xs, 0];
+        arrow3([LZ + .15, xs, 0], tip, .06, .15, .42, [217, 166, 240]);
+        label3(LZ + 1.75, xs, .25, 'k', PURPLE, `bold ${fs * 1.1}px ${SERIF}`);
+      }
+      if (k === 1 && R < LZ) {                       // the source, when it is on the patch
+        const P = proj(zs, xs, A * 1.7); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(P[0], P[1], 3.5, 0, 2 * Math.PI); ctx.fill();
+      }
+      ctx.font = `${fs}px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+      ctx.fillText(title, (k + .5) * W / 2, fs + 6);
+    });
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(W / 2, 8); ctx.lineTo(W / 2, H - 8); ctx.stroke();
+  }
+
+  function arrow3(from, to, r, rc, lc, rgb){
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit = a => mul(a, 1 / Math.hypot(...a));
+    const d = unit(sub(to, from)), e1 = unit(cross(d, [0, 0, 1])), e2 = cross(e1, d);
+    const neck = sub(to, mul(d, lc)), M = 28;
+    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+    const look = [sa * ce, ca * ce, -se], light = unit(add(mul(look, -1), [0, 0, 1.1]));
+    const ring = (c, rad, k) => { const a = 2 * Math.PI * k / M; return add(c, add(mul(e1, rad * Math.cos(a)), mul(e2, rad * Math.sin(a)))); };
+    const faces = [], face = (pts, n) => { if (dot(n, look) < 0) faces.push([pts, n]); }, slope = rc / lc;
+    for (let k = 0; k < M; k++) {
+      const am = 2 * Math.PI * (k + .5) / M, radial = add(mul(e1, Math.cos(am)), mul(e2, Math.sin(am)));
+      face([ring(from, r, k), ring(from, r, k + 1), ring(neck, r, k + 1), ring(neck, r, k)], radial);
+      face([ring(neck, rc, k), ring(neck, rc, k + 1), to], unit(add(radial, mul(d, slope))));
+    }
+    face(Array.from({ length: M }, (_, k) => ring(from, r, k)), mul(d, -1));
+    face(Array.from({ length: M }, (_, k) => ring(neck, rc, k)), mul(d, -1));
+    const depth = pts => pts.reduce((t, q) => t + proj(...q)[2], 0) / pts.length;
+    faces.sort((A, B) => depth(B[0]) - depth(A[0]));
+    for (const [pts, n] of faces) {
+      const lam = Math.max(0, dot(n, light)), refl = sub(mul(n, 2 * dot(n, light)), light), spec = Math.pow(Math.max(0, -dot(refl, look)), 24);
+      const c = rgb.map(v => Math.min(255, v * (.3 + .7 * lam) + 255 * .6 * spec) | 0);
+      ctx.fillStyle = ctx.strokeStyle = `rgb(${c})`; ctx.lineWidth = .7;
+      ctx.beginPath(); pts.forEach((q, i) => { const P = proj(...q); if (i) ctx.lineTo(P[0], P[1]); else ctx.moveTo(P[0], P[1]); });
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+  function line3(pts, col, w){
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath();
+    pts.forEach((p, n) => { const s = proj(...p); if (n) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); });
+    ctx.stroke();
+  }
+  function head3(from, to, col, size = 10){
+    const a = proj(...from), b = proj(...to), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(b[0], b[1]);
+    ctx.lineTo(b[0] - size * Math.cos(ang - .38), b[1] - size * Math.sin(ang - .38));
+    ctx.lineTo(b[0] - size * Math.cos(ang + .38), b[1] - size * Math.sin(ang + .38));
+    ctx.closePath(); ctx.fill();
+  }
+  function label3(z, x, h, txt, col, font){
+    const s = proj(z, x, h);
+    ctx.font = font; ctx.textAlign = 'center';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(txt, s[0], s[1] + 5); ctx.fillStyle = col; ctx.fillText(txt, s[0], s[1] + 5);
+  }
+
+  function readouts(){
+    const R = Rsrc(), rho = LX / 2, dphi = Math.sqrt(R * R + rho * rho) - R;
+    $('rrv').innerHTML = R.toFixed(R < 10 ? 1 : 0) + '&thinsp;<i>&lambda;</i>';
+    $('ro').innerHTML = `radius of curvature of the wave fronts at the front edge: <i>R</i> = ${R.toFixed(R < 10 ? 1 : 0)}&thinsp;<i>&lambda;</i><br>` +
+      `across the front edge, ${rho}&thinsp;<i>&lambda;</i> from the axis, the wave front lags by ${dphi.toFixed(2)}&thinsp;<i>&lambda;</i> ` +
+      `(&rho;<sup>2</sup>/2<i>R</i> = ${(rho * rho / (2 * R)).toFixed(2)}&thinsp;<i>&lambda;</i>)`;
+  }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau = (tau + Math.min(.1, (ts - last) / 1000) * Math.PI) % (2 * Math.PI);
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  $('vtop').addEventListener('click', () => { az = 0; el = Math.PI / 2 - 1e-3; view(); });
+  $('vside').addEventListener('click', () => { az = 0; el = .02; view(); });
+  $('vdef').addEventListener('click', () => { az = VIEW0.az; el = VIEW0.el; view(); });
+  rr.addEventListener('input', () => { readouts(); draw(); });
+  [linesB, kB].forEach(e => e.addEventListener('change', draw));
+  let drag = null;
+  cv.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY, az, el]; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', e => {
+    if (!drag) return;
+    az = drag[2] - (e.clientX - drag[0]) * .008;
+    el = Math.max(.02, Math.min(Math.PI / 2 - 1e-3, drag[3] + (e.clientY - drag[1]) * .008));
+    view();
+  });
+  const end = () => { drag = null; cv.style.cursor = ''; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  readouts(); layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>
