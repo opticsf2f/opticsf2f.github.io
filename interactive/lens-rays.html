@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rays through a real and an ideal lens</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Rays through a real and an ideal lens</h1>
+    <span class="sub">Top: parallel rays traced exactly through a glass plano-convex lens, using the law of refraction at each surface. Bottom: the same rays through an ideal thin lens with the same focal length.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Parallel rays through a thick plano-convex lens, which do not meet at a single point, and through an ideal thin lens, which do"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="ap"><span>height of the outermost ray, <i>h</i>/<i>R</i></span><span class="val" id="apv"></span></label>
+        <input id="ap" type="range" min="0.1" max="0.8" step="0.01" value="0.7">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="nn"><span>refractive index <i>n</i></span><span class="val" id="nnv"></span></label>
+        <input id="nn" type="range" min="1.3" max="2" step="0.01" value="1.5">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="nr"><span>number of rays</span><span class="val" id="nrv"></span></label>
+        <input id="nr" type="range" min="5" max="61" step="2" value="23">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="flip">Turn the lens round</button>
+        <button id="par">Near the axis</button>
+        <button id="wide">Full aperture</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="fm" checked> Paraxial focus (dashed line)</label>
+      <div class="key">The real lens has one spherical surface of radius <i>R</i> and one flat surface. Its paraxial focal length is <i>f</i> = <i>R</i>/(<i>n</i> &minus; 1), eqn (2.46). The ideal lens is placed so that its focus is the paraxial focus of the real lens. Rays far from the axis are bent too much and cross the axis too soon: <b>spherical aberration</b>. Where the rays crowd together, the picture is brighter.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const ap = $('ap'), nn = $('nn'), nr = $('nr'), fmB = $('fm');
+  const R = 10, Z0 = -3, ZL = 43, XH = 8.6, ASP = ZL / (2 * XH) / 2;   // two panels, each ZL by 2 XH
+  let W = 900, H = 440, flipped = false;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+
+  // refract unit direction d at a surface with unit normal m (pointing back towards the incoming ray), index n1 -> n2
+  function refract(d, m, n1, n2){
+    const c = -(d[0] * m[0] + d[1] * m[1]), r = n1 / n2, k = 1 - r * r * (1 - c * c);
+    if (k < 0) return null;                                    // total internal reflection
+    const a = r * c - Math.sqrt(k);
+    return [r * d[0] + a * m[0], r * d[1] + a * m[1]];
+  }
+  // trace a ray at height h, travelling along +z, through the lens; returns the path and the final direction
+  function trace(h, n, t0){
+    if (!flipped) {                                            // curved face first, vertex at z = 0, centre at z = R
+      const z1 = R - Math.sqrt(R * R - h * h), m = [(z1 - R) / R, h / R];
+      const d1 = refract([1, 0], m, 1, n); if (!d1) return null;
+      const x2 = h + d1[1] / d1[0] * (t0 - z1);
+      const d2 = refract(d1, [-1, 0], n, 1); if (!d2) return null;
+      return { pts: [[Z0, h], [z1, h], [t0, x2]], d: d2 };
+    } else {                                                   // flat face first at z = 0, curved face at the back, vertex at z = t0
+      const zc = t0 - R;                                       // centre of the sphere
+      // inside the glass the ray is still parallel to the axis
+      const z1 = zc + Math.sqrt(R * R - h * h), m = [-(z1 - zc) / R, -h / R];
+      const d2 = refract([1, 0], m, n, 1); if (!d2) return null;
+      return { pts: [[Z0, h], [0, h], [z1, h]], d: d2 };
+    }
+  }
+
+  function draw(){
+    const n = +nn.value, hm = +ap.value * R, N = +nr.value, f = R / (n - 1);
+    const t0 = R - Math.sqrt(R * R - hm * hm) + .4;          // thick enough for the outermost ray, plus a rim
+    const PH = H / 2, s = W / ZL, X = z => (z - Z0) * s;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // paraxial focus of the real lens, from a ray very close to the axis
+    const p = trace(1e-3, n, t0), last = p.pts[p.pts.length - 1];
+    const zF = last[0] - last[1] * p.d[0] / p.d[1];
+    const zL = zF - f;                                        // where the ideal lens goes, so that its focus is at zF
+    const fs = Math.max(12, Math.min(16, W * .018));
+    let edgeCross = null, edgeH = 0, tir = false;
+    for (const panel of [0, 1]) {
+      const yc = PH * (panel + .5), Y = x => yc - x * s;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, panel * PH, W, PH); ctx.clip();
+      // the lens
+      ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
+      if (panel === 0) {
+        const hl = Math.min(hm + .4, XH - .2);                        // the glass is a little wider than the outermost ray
+        const hlim = Math.min(hl, R * .999);
+        ctx.beginPath();
+        for (let k = 0; k <= 80; k++) {
+          const x = hlim - 2 * hlim * k / 80;
+          const z = flipped ? t0 - R + Math.sqrt(R * R - x * x) : R - Math.sqrt(R * R - x * x);
+          k ? ctx.lineTo(X(z), Y(x)) : ctx.moveTo(X(z), Y(x));
+        }
+        if (flipped) { ctx.lineTo(X(0), Y(-hlim)); ctx.lineTo(X(0), Y(hlim)); }
+        else { ctx.lineTo(X(t0), Y(-hlim)); ctx.lineTo(X(t0), Y(hlim)); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillRect(X(zL) - 2, Y(hm + 1), 4, (2 * hm + 2) * s);
+      }
+      // rays
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,224,0,.75)'; ctx.lineWidth = 1.3;
+      for (let i = 0; i < N; i++) {
+        const h = hm * (2 * i / (N - 1) - 1);
+        let pts, d;
+        if (panel === 0) { const r = trace(h, n, t0); if (!r) { tir = true; continue; } pts = r.pts; d = r.d; }
+        else { pts = [[Z0, h], [zL, h]]; const L = Math.hypot(f, h); d = [f / L, -h / L]; }
+        const e = pts[pts.length - 1], tEnd = (ZL + Z0 + 1 - e[0]) / d[0];
+        ctx.beginPath(); ctx.moveTo(X(pts[0][0]), Y(pts[0][1]));
+        for (const q of pts.slice(1)) ctx.lineTo(X(q[0]), Y(q[1]));
+        ctx.lineTo(X(e[0] + d[0] * tEnd), Y(e[1] + d[1] * tEnd)); ctx.stroke();
+        if (panel === 0 && h > edgeH && Math.abs(d[1]) > 1e-9) { edgeH = h; edgeCross = e[0] - e[1] * d[0] / d[1]; }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      // axis, paraxial focus
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(W, Y(0)); ctx.stroke();
+      if (fmB.checked) {
+        ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(X(zF), panel * PH + 6); ctx.lineTo(X(zF), (panel + 1) * PH - 6); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.font = `${fs}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+      ctx.fillText(panel === 0 ? 'Real lens: spherical surface, traced exactly' : 'Ideal thin lens', 10, panel * PH + fs + 6);
+      ctx.restore();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.moveTo(0, PH); ctx.lineTo(W, PH); ctx.stroke();
+    $('apv').textContent = (+ap.value).toFixed(2);
+    $('nnv').textContent = n.toFixed(2);
+    $('nrv').textContent = N;
+    const lsa = edgeCross === null ? null : zF - edgeCross;
+    $('ro').innerHTML = `paraxial focal length <i>f</i> = <i>R</i>/(<i>n</i> &minus; 1) = ${(f / R).toFixed(2)}&thinsp;<i>R</i><br>` +
+      (lsa === null ? '' : `the outermost rays${tir ? ' that get through' : ''} (<i>h</i> = ${(edgeH / R).toFixed(2)}&thinsp;<i>R</i>) cross the axis ${(lsa / R).toFixed(2)}&thinsp;<i>R</i> before the paraxial focus (${(100 * lsa / f).toFixed(0)}% of <i>f</i>)`) +
+      (tir ? '<br>rays further out are totally internally reflected inside the lens' : '');
+  }
+
+  $('flip').addEventListener('click', () => { flipped = !flipped; $('flip').classList.toggle('on', flipped); draw(); });
+  $('par').addEventListener('click', () => { ap.value = .25; draw(); });
+  $('wide').addEventListener('click', () => { ap.value = .8; draw(); });
+  [ap, nn, nr].forEach(e => e.addEventListener('input', draw));
+  fmB.addEventListener('change', draw);
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 960)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(260, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout();
+})();
+</script>
+</body>
+</html>

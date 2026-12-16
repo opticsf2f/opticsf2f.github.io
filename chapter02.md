@@ -146,6 +146,14 @@ $$
 
 ## Ideal and real lenses
 
+We start with rays. Parallel rays traced exactly through a glass lens with a spherical surface, using the law of refraction at each surface, do not all meet at one point: those far from the axis are bent too much and cross it too soon. This is **spherical aberration**. An ideal thin lens sends every ray through its focus.
+
+<iframe src="lens-rays.html" title="Parallel rays through a thick plano-convex lens with a spherical surface, and through an ideal thin lens" style="width:100%; height:820px; border:0"></iframe>
+
+**Try:** press **Near the axis**: close to the axis the real lens behaves like the ideal one. Open up the aperture again and watch the bright envelope of the crossing rays (a caustic) form before the paraxial focus. Then **Turn the lens round**, flat face first: the aberration is much worse, and rays near the edge are totally internally reflected. A plano-convex lens should face its curved side towards the parallel light.
+
+Now the waves.
+
 Dropping the constant phase $\mathrm{e}^{\mathrm{i}nkt_0}$, an ideal thin lens multiplies the field by a phase that depends quadratically on the distance $\rho$ from the axis (Optics f2f, eqn (2.48)):
 
 $$
