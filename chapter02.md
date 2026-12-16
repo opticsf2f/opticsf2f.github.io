@@ -22,7 +22,7 @@ $$
 \mathcal{E} \propto \mathrm{e}^{\mathrm{i}k\rho^2/2r'}\,,
 $$
 
-which is why the oscillations get closer together further out. We call this a **quadratic phase**. It turns up again and again in optics: a lens imposes one (see *Ideal and real lenses* below), and it is at the heart of Fresnel diffraction ([Chapter 5](chapter05.md)).
+which is why the oscillations get closer together further out. We call this a **quadratic phase**. It turns up again and again in optics: a lens imposes one (see *Paraxial optics and the geometry of a lens* below), and it is at the heart of Fresnel diffraction ([Chapter 5](chapter05.md)).
 
 <iframe src="plane-spherical.html" title="Surface plots of a plane wave and a spherical wave, side by side, with the source distance adjustable" style="width:100%; height:820px; border:0"></iframe>
 
@@ -105,9 +105,48 @@ Dispersion in raindrops gives the rainbow. Sunlight enters a drop, reflects once
 
 **Try:** move the highlighted ray from the centre of the drop up towards its edge, and watch the angle at which it leaves on the plot. It rises to about $42^\circ$ and falls again, and near the top of the curve many rays leave at almost the same angle. Press **Exaggerated dispersion** to see the colours separate. Turn on **Other paths**: the light reflected at the front of the drop and the light that passes straight through spread over all angles and form no bow.
 
+## Paraxial optics and the geometry of a lens
+
+Most optical systems send light close to an axis, at small angles to it: the **paraxial** regime (Optics f2f, Sections 2.13 and 2.14, Fig. 2.13). Two approximations follow. If the transverse components of the wave vector are small, the axial component is (eqn (2.35))
+
+$$
+k_z = \left(k^2 - k_x^2 - k_y^2\right)^{1/2} \approx k - \frac{k_x^2 + k_y^2}{2k}\,,
+$$
+
+and if the transverse distances are small compared with the distance $z$ travelled, the distance from a point $(x', y', 0)$ to a point $(x, y, z)$ is (eqn (2.36))
+
+$$
+r' \approx z + \frac{(x - x')^2 + (y - y')^2}{2z}\,.
+$$
+
+This second one is the **Fresnel approximation**. Put into the spherical wave, eqn (2.33), it gives the **paraxial spherical wave** (eqn (2.41)), for a source at the origin,
+
+$$
+\mathcal{E} = \frac{E_\mathrm{s}}{\mathrm{i}kz}\,\mathrm{e}^{\mathrm{i}kz}\,\mathrm{e}^{\mathrm{i}k\rho^2/2z}\,:
+$$
+
+a plane wave travelling along $z$, multiplied by the quadratic phase we met above. The circular wave fronts have been replaced by parabolas. Unlike a spherical wave, a paraxial spherical wave has a direction of travel.
+
+<iframe src="paraxial.html" title="A spherical wave from a point source, comparing the exact circular wave fronts with the paraxial parabolic ones" style="width:100%; height:720px; border:0"></iframe>
+
+**Try:** near the axis the yellow parabolas lie on the white circles; further out they fall behind. The next term in the expansion of $r'$ is $-\rho^4/8z^3$, so the paraxial phase stays within a quarter wave of the exact one for $\rho < (2z^3)^{1/4}$ (shaded region). Move the plane further from the source: the region where the approximation works grows, but the angle it covers shrinks slowly. On the right, the phase across the plane: the cyan (exact) and yellow (paraxial) curves agree in the middle and drift apart at the edges.
+
+**A lens.** A plano-convex lens is flat on one side and spherical, with radius of curvature $R_\mathrm{L}$, on the other (Section 2.16, Fig. 2.16). At a distance $\rho'$ from the axis its thickness is $t = (R_\mathrm{L}^2 - \rho'^2)^{1/2} - (R_\mathrm{L} - t_0)$ (eqn (2.42)), where $t_0$ is the thickness on the axis. A plane wave crossing the lens travels a distance $t$ in glass, where its phase grows as $nkt$, and $t_0 - t$ in air (eqn (2.43)). Near the axis $t \approx t_0 - \rho'^2/2R_\mathrm{L}$ (eqn (2.44)): close to the axis, a spherical surface and a parabolic one are the same. So the lens multiplies the field by
+
+$$
+\mathrm{e}^{\mathrm{i}nkt_0}\,\mathrm{e}^{-\mathrm{i}(n-1)k\rho'^2/2R_\mathrm{L}} = \mathrm{e}^{\mathrm{i}nkt_0}\,\mathrm{e}^{-\mathrm{i}k\rho'^2/2f}\,,
+\qquad f = \frac{R_\mathrm{L}}{n - 1}\,,
+$$
+
+(eqns (2.45) and (2.46)). The second factor is the quadratic phase of a paraxial spherical wave, but with the opposite sign: the wave leaving the lens converges on a focus a distance $f$ beyond it.
+
+<iframe src="lens-geometry.html" title="A plane wave passing through a plano-convex lens, with the phase delay the lens adds plotted across it" style="width:100%; height:720px; border:0"></iframe>
+
+**Try:** watch the crests inside the glass, where they are closer together, $\lambda/n$ apart. The wave on the axis crosses the most glass and falls furthest behind; at the edge of the lens it is hardly delayed at all. The plot on the right shows this delay. Nothing is advanced: the glass only delays the wave, least at the edge (Optics f2f, margin note 17). Make $R_\mathrm{L}$ smaller or $n$ larger: the lens gets stronger and $f$ shorter. The yellow dashed line is the parabolic surface with the same curvature on the axis: it parts from the real, spherical surface towards the edge of a strongly curved lens. That difference is the origin of spherical aberration, below.
+
 ## Ideal and real lenses
 
-An ideal thin lens multiplies the field by a phase that depends quadratically on the distance $\rho$ from the axis (Optics f2f, eqn (2.48)):
+Dropping the constant phase $\mathrm{e}^{\mathrm{i}nkt_0}$, an ideal thin lens multiplies the field by a phase that depends quadratically on the distance $\rho$ from the axis (Optics f2f, eqn (2.48)):
 
 $$
 E^{(L)} = E^{(0)}\,\mathrm{e}^{-\mathrm{i}k\rho^2/2f}\,.
