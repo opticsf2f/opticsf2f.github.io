@@ -16,6 +16,14 @@ $$
 
 The amplitude falls as $1/r'$, because the same power is spread over a sphere whose area grows as $r'^2$. Along the direction of travel the two waves change phase in the same way; across it, the plane wave's phase is uniform, while the spherical wave's phase changes with the distance $\rho$ from the axis, by about $k\rho^2/2r'$.
 
+This is the yellow line in the figure: across the front of the spherical wave, the phase grows with the square of the distance from the axis,
+
+$$
+\mathcal{E} \propto \mathrm{e}^{\mathrm{i}k\rho^2/2r'}\,,
+$$
+
+which is why the oscillations get closer together further out. We call this a **quadratic phase**. It turns up again and again in optics: a lens imposes one (see *Ideal and real lenses* below), and it is at the heart of Fresnel diffraction ([Chapter 5](chapter05.md)).
+
 <iframe src="plane-spherical.html" title="Surface plots of a plane wave and a spherical wave, side by side, with the source distance adjustable" style="width:100%; height:820px; border:0"></iframe>
 
 **Try:** drag the picture to turn it, and compare the yellow lines across the front edge: flat for the plane wave, curved for the spherical wave. Then move the source back. Far from its source, a spherical wave is very nearly a plane wave over any small region (Fig. 2.2).
