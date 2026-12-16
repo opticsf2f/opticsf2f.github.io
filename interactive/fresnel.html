@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fresnel reflection and Brewster&#39;s angle</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Fresnel reflection and Brewster's angle</h1>
+    <span class="sub">Rays from a point source meet a flat surface. Each ray splits into a reflected and a transmitted ray, drawn as bright as the share of the power they carry.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Rays from a point source refracting and reflecting at a flat surface, with brightness given by the Fresnel coefficients"></canvas></div>
+    <div class="side">
+      <div class="btns">
+        <button id="bs" class="on">s polarization (&perp;)</button>
+        <button id="bp">p polarization (&#8741;)</button>
+      </div>
+      <div class="btns">
+        <button id="inG" class="on">Source in glass</button>
+        <button id="inA">Source in air</button>
+        <button id="play">Play</button>
+      </div>
+      <div class="ctl">
+        <label class="sl" for="nn"><span>refractive index <i>n</i></span><span class="val" id="nnv"></span></label>
+        <input id="nn" type="range" min="1.05" max="2.5" step="0.01" value="1.5">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="nr"><span>number of rays</span><span class="val" id="nrv"></span></label>
+        <input id="nr" type="range" min="7" max="91" step="2" value="41">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="ctl"><canvas id="pl" aria-label="Reflectivity against angle of incidence for s and p polarization"></canvas></div>
+      <label class="tg"><input type="checkbox" id="mk" checked> Mark Brewster's angle and the critical angle</label>
+      <div class="key"><b>Plot:</b> the reflectivity <i>R</i> against the angle of incidence, s <span style="color:#00869E">(cyan)</span> and p <span style="color:#9A7A00">(yellow)</span>; the polarization shown is drawn heavier.<br>Brightness of the rays shows the share of the power in each ray (on a square-root scale, so that weak reflections still show). The glass is shaded.<br>
+        <b>s</b> (&perp;): the field is perpendicular to the plane of the picture. <b>p</b> (&#8741;): the field lies in the plane of the picture. For p polarization the reflection vanishes at Brewster's angle, tan&thinsp;<i>&theta;</i><sub>B</sub> = <i>n</i><sub>t</sub>/<i>n</i><sub>i</sub>. From inside the glass, rays beyond the critical angle, sin&thinsp;<i>&theta;</i><sub>c</sub> = 1/<i>n</i>, are totally reflected.<br>
+        <b>Play</b> sweeps <i>n</i> slowly. Compare Optics f2f, Sections 2.9 and 2.10 and Fig. 2.10.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), pl = $('pl'), pctx = pl.getContext('2d');
+  const nn = $('nn'), nr = $('nr'), mk = $('mk'), play = $('play');
+  const YEL = [255, 224, 0], ASP = 2.4, SC = '#00FFFF', PC = '#FFE000';
+  let W = 720, H = 300, pol = 's', inGlass = true, playing = false, last = 0, ph = 0, PW = 300, PH = 150;
+  const deg = v => v * Math.PI / 180, todeg = v => v * 180 / Math.PI;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+
+  // power reflectivity from index n1 into n2 at angle t1 (radians), polarization p ('s' or 'p'); 1 beyond the critical angle
+  function refl(n1, n2, t1, p){
+    const s2 = n1 / n2 * Math.sin(t1);
+    if (Math.abs(s2) >= 1) return 1;
+    const c1 = Math.cos(t1), c2 = Math.sqrt(1 - s2 * s2);
+    const r = p === 's' ? (n1 * c1 - n2 * c2) / (n1 * c1 + n2 * c2) : (n2 * c1 - n1 * c2) / (n2 * c1 + n1 * c2);
+    return r * r;
+  }
+  const indices = () => { const n = +nn.value; return inGlass ? [n, 1] : [1, n]; };
+
+  function line(x, y, dx, dy, a, lw){
+    const L = 4 * W;
+    ctx.strokeStyle = `rgba(${YEL[0]},${YEL[1]},${YEL[2]},${a})`; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + L * dx, y + L * dy); ctx.stroke();
+  }
+
+  function draw(){
+    const [n1, n2] = indices(), yI = .5 * H, x0 = W / 2, y0 = inGlass ? H - 10 : 10, sgn = inGlass ? -1 : 1;   // sgn: towards the surface
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(0,134,158,.22)'; ctx.fillRect(0, yI, W, H - yI);          // the glass is the lower half
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, yI); ctx.lineTo(W, yI); ctx.stroke();
+    const N = +nr.value, d = Math.abs(yI - y0), lw = Math.max(1.2, W / 600);
+    ctx.globalCompositeOperation = 'lighter';
+    for (let j = 0; j < N; j++) {
+      const t = deg(-88 + 176 * j / (N - 1)), xh = x0 + d * Math.tan(t);
+      const R = refl(n1, n2, Math.abs(t), pol), T = 1 - R;
+      // incident ray, from the source to the surface
+      ctx.strokeStyle = 'rgba(255,224,0,.9)'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(xh, yI); ctx.stroke();
+      // reflected ray, back into the first medium
+      if (R > 1e-4) line(xh, yI, Math.sin(t), -sgn * Math.cos(t), Math.sqrt(R) * .9, lw);
+      // transmitted ray, if there is one
+      const s2 = n1 / n2 * Math.sin(t);
+      if (Math.abs(s2) < 1 && T > 1e-4) line(xh, yI, s2, sgn * Math.sqrt(1 - s2 * s2), Math.sqrt(T) * .9, lw);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // the source
+    const g = ctx.createRadialGradient(x0, y0, 0, x0, y0, 14); g.addColorStop(0, '#fff'); g.addColorStop(.3, 'rgba(255,224,0,.9)'); g.addColorStop(1, 'rgba(255,224,0,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x0, y0, 14, 0, 2 * Math.PI); ctx.fill();
+    // Brewster's angle and the critical angle, measured from the normal at the source
+    const fs = Math.max(12, W * .02);
+    const tB = Math.atan(n2 / n1), tC = n1 > n2 ? Math.asin(n2 / n1) : null;
+    if (mk.checked) {
+      const mark = (t, lab, col) => {
+        ctx.strokeStyle = col; ctx.lineWidth = 1.3; ctx.setLineDash([6, 5]);
+        for (const sg of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + sg * d * Math.tan(t), yI); ctx.stroke(); }
+        ctx.setLineDash([]);
+        // label: Brewster on the left-hand line, critical on the right-hand one, just across the surface
+        const sg = lab === 'B' ? -1 : 1, xl = x0 + sg * d * Math.tan(t), yl = yI + (inGlass ? -8 : fs + 8);
+        ctx.font = serif(fs); ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(xl - fs * .8, yl - fs * .95, fs * 1.7, fs * 1.35);
+        ctx.fillStyle = col; ctx.fillText('θ', xl - fs * .15, yl); ctx.font = serif(fs * .7, ''); ctx.fillText(lab, xl + fs * .4, yl + fs * .25);
+      };
+      mark(tB, 'B', '#fff');
+      if (tC) mark(tC, 'c', '#00FFFF');
+    }
+    ctx.font = serif(fs, ''); ctx.textAlign = 'left';
+    const gl = `glass, n = ${(+nn.value).toFixed(2)}`;
+    ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(4, 4, ctx.measureText('air').width + 10, fs + 8); ctx.fillRect(4, H - fs - 12, ctx.measureText(gl).width + 10, fs + 8);
+    ctx.fillStyle = '#fff'; ctx.fillText('air', 9, fs + 4); ctx.fillText(gl, 9, H - 8);
+    plot(n1, n2, tB, tC); readouts(n1, n2, tB, tC);
+  }
+
+  // reflectivity against the angle of incidence, both polarizations; the one shown is drawn heavier
+  function plot(n1, n2, tB, tC){
+    const c = pctx, m = { l: 34, r: 16, t: 10, b: 30 }, w = PW - m.l - m.r, h = PH - m.t - m.b;
+    const X = t => m.l + t / 90 * w, Y = R => m.t + (1 - R) * h;
+    c.fillStyle = '#000'; c.fillRect(0, 0, PW, PH);
+    c.strokeStyle = '#888'; c.lineWidth = 1; c.strokeRect(m.l, m.t, w, h);
+    c.fillStyle = '#ddd'; c.font = '11px system-ui,sans-serif'; c.textAlign = 'center';
+    for (const t of [0, 30, 60, 90]) c.fillText(t + '°', X(t), m.t + h + 13);
+    c.fillText('angle of incidence', m.l + w / 2, m.t + h + 26);
+    c.textAlign = 'right'; c.fillText('1', m.l - 4, Y(1) + 4); c.fillText('0', m.l - 4, Y(0) + 4);
+    c.save(); c.translate(11, m.t + h / 2); c.rotate(-Math.PI / 2); c.textAlign = 'center'; c.font = 'italic 12px "STIX Two Text",serif'; c.fillText('R', 0, 0); c.restore();
+    c.setLineDash([3, 3]); c.strokeStyle = 'rgba(255,255,255,.6)';
+    c.beginPath(); c.moveTo(X(todeg(tB)), m.t); c.lineTo(X(todeg(tB)), m.t + h); c.stroke();
+    if (tC) { c.beginPath(); c.moveTo(X(todeg(tC)), m.t); c.lineTo(X(todeg(tC)), m.t + h); c.stroke(); }
+    c.setLineDash([]);
+    for (const [p, col] of [['s', SC], ['p', PC]]) {
+      c.strokeStyle = col; c.lineWidth = p === pol ? 2.6 : 1.1; c.globalAlpha = p === pol ? 1 : .6; c.beginPath();
+      for (let i = 0; i <= 300; i++) { const t = 90 * i / 300 * .9999, R = refl(n1, n2, deg(t), p); i ? c.lineTo(X(t), Y(R)) : c.moveTo(X(t), Y(R)); }
+      c.stroke(); c.globalAlpha = 1;
+    }
+    c.font = '12px system-ui,sans-serif'; c.textAlign = 'left';
+    c.fillStyle = SC; c.fillText('s', m.l + 6, m.t + 14); c.fillStyle = PC; c.fillText('p', m.l + 18, m.t + 14);
+  }
+
+  function readouts(n1, n2, tB, tC){
+    $('nnv').textContent = (+nn.value).toFixed(2);
+    $('nrv').textContent = nr.value;
+    const R0 = ((n1 - n2) / (n1 + n2)) ** 2;
+    $('ro').innerHTML = `Brewster's angle <i>&theta;</i><sub>B</sub> = ${todeg(tB).toFixed(1)}°<br>` +
+      (tC ? `critical angle <i>&theta;</i><sub>c</sub> = ${todeg(tC).toFixed(1)}°<br>` : 'no critical angle: light from air always gets in<br>') +
+      `reflectivity at normal incidence <i>R</i> = ${(100 * R0).toFixed(1)}%`;
+    $('bs').classList.toggle('on', pol === 's'); $('bp').classList.toggle('on', pol === 'p');
+    $('inG').classList.toggle('on', inGlass); $('inA').classList.toggle('on', !inGlass);
+  }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) ph += Math.min(.1, (ts - last) / 1000) * 2 * Math.PI / 12;      // one sweep of n every 12 s
+    last = ts; nn.value = (1.775 - .725 * Math.cos(ph)).toFixed(2); draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on);
+    if (on) { ph = Math.acos(Math.max(-1, Math.min(1, (1.775 - +nn.value) / .725))); last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  $('bs').addEventListener('click', () => { pol = 's'; draw(); });
+  $('bp').addEventListener('click', () => { pol = 'p'; draw(); });
+  $('inG').addEventListener('click', () => { inGlass = true; draw(); });
+  $('inA').addEventListener('click', () => { inGlass = false; draw(); });
+  nn.addEventListener('input', () => { setPlaying(false); draw(); });
+  nr.addEventListener('input', draw);
+  mk.addEventListener('change', draw);
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(280, Math.min(w, 960)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(160, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    PW = Math.min(420, pl.parentElement.clientWidth - 4 || 300); PH = Math.round(PW * .5);
+    pl.style.width = PW + 'px'; pl.style.height = PH + 'px'; pl.width = Math.round(PW * dpr); pl.height = Math.round(PH * dpr);
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout();
+})();
+</script>
+</body>
+</html>

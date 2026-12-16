@@ -39,6 +39,7 @@
   .key{font-size:.85rem;color:var(--muted);line-height:1.35}
   .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
   @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
   html.embedded main > header{display:none}
   html.embedded main{padding:4px 8px}
   html.short .key{display:none}
@@ -50,34 +51,25 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
 <main>
   <header>
     <h1>The anaclastic lens</h1>
-    <span class="sub">A plane wave enters a glass lens through a curved first surface and leaves through a spherical second surface. Change the shape of the first surface: only the ellipse brings every part of the wave to the same focus.</span>
+    <span class="sub">Two lenses with the same focal length. Top: a plano-convex lens with a spherical front surface. Bottom: Ibn Sahl's anaclastic lens, with an elliptical front surface and a back surface that is a sphere centred on the focus.</span>
   </header>
   <div class="wrap">
-    <div class="stage"><canvas id="cv" aria-label="A plane wave focused by a lens whose first surface can be changed from a sphere through an ellipse to a parabola"></canvas></div>
+    <div class="stage"><canvas id="cv" aria-label="A plane wave focused by a plano-convex lens, with spherical aberration, and by an anaclastic lens, with a perfect focus, with rays drawn over the waves"></canvas></div>
     <div class="side">
       <div class="ctl">
-        <label class="sl" for="kk"><span>first surface, <i>K</i></span><span class="val" id="kkv"></span></label>
-        <input id="kk" type="range" min="-1" max="0" step="0.01" value="-0.44">
-        <div class="btns" style="margin-top:4px">
-          <button id="bsph">Sphere</button>
-          <button id="bell">Ellipse</button>
-          <button id="bpar">Parabola</button>
-        </div>
+        <label class="sl" for="ww"><span>beam half-width</span><span class="val" id="wwv"></span></label>
+        <input id="ww" type="range" min="3" max="10.5" step="0.5" value="10">
       </div>
       <div class="ctl">
-        <label class="sl" for="ww"><span>beam half-width</span><span class="val" id="wwv"></span></label>
-        <input id="ww" type="range" min="4" max="16" step="0.5" value="15">
+        <label class="sl" for="nn"><span>refractive index <i>n</i></span><span class="val" id="nnv"></span></label>
+        <input id="nn" type="range" min="1.4" max="2" step="0.01" value="1.6">
       </div>
       <div class="ctl readout" id="ro"></div>
-      <div class="btns">
-        <button id="play">Play</button>
-        <button id="reset">Reset</button>
-      </div>
-      <label class="tg"><input type="checkbox" id="inten"> Intensity |<span class="m">&#x2130;</span>|<sup>2</sup> <span style="color:#9A7A00">(yellow)</span></label>
-      <label class="tg"><input type="checkbox" id="rays"> Rays</label>
-      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0. Grey: the glass, <i>n</i> = 1.5.<br>
-        The first surface is a conic of radius 18&lambda; at its vertex: <i>K</i> = 0 is a sphere, &minus;1 &lt; <i>K</i> &lt; 0 an ellipse, <i>K</i> = &minus;1 a parabola. The second surface is a sphere centred on the focus <span style="color:#fff;background:#000;padding:0 3px">+</span>, so the light leaves it at right angles and is not bent again. The perfect shape is the ellipse with <i>K</i> = &minus;1/<i>n</i><sup>2</sup> = &minus;0.44.<br>
-        The field is computed wave-optically (beam propagation). Compare Optics f2f, Fig. 2.15.</div>
+      <div class="btns"><button id="play">Play</button></div>
+      <label class="tg"><input type="checkbox" id="rays" checked> Rays</label>
+      <label class="tg"><input type="checkbox" id="inten"> Intensity instead of the field</label>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; The glass is shaded. White lines: rays, one wavelength apart, traced exactly with the law of refraction. +: the focus for rays close to the axis.<br>
+        Both lenses have focal length <i>f</i> = 30&thinsp;<i>&lambda;</i>. The wave is computed by propagating its angular spectrum through the glass; reflections at the surfaces are left out. After the CodeBook notebook <i>LensRefraction</i>. Compare Optics f2f, Section 2.15 and Fig. 2.15.</div>
     </div>
   </div>
 </main>
@@ -86,17 +78,18 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const EMB = document.documentElement.classList.contains('embedded');
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
-  const kk = $('kk'), ww = $('ww'), play = $('play'), inten = $('inten'), raysB = $('rays');
-  // grid, in wavelengths: z across the picture, x up it
-  const NX = 512, XH = 32, DX = 2 * XH / NX, ZL = 96, DZ = 1 / 12, NZ = Math.round(ZL / DZ);
-  const NG = 1.5, RV = 18, ZV = 4, F = NG * RV / (NG - 1), ZC = ZV + F, RHO = 26, AP = 16.5;   // lens
-  const KANA = -1 / (NG * NG);
-  const getK = () => { const K = +kk.value; return Math.abs(K - KANA) < .006 ? KANA : K; };   // the slider steps by 0.01: snap to -1/n^2
-  const ER = new Float32Array(NZ * NX), EI = new Float32Array(NZ * NX);
-  const xs = Float64Array.from({ length: NX }, (_, i) => -XH + (i + .5) * DX);
-  let tau = 0, playing = false, last = 0, W = 600, H = 440, Ipk = 1, Imax = 1, busy = false;
-  const off = document.createElement('canvas'); off.width = NZ; off.height = NX;
-  const octx = off.getContext('2d'), img = octx.createImageData(NZ, NX);
+  const ww = $('ww'), nn = $('nn'), raysB = $('rays'), inten = $('inten'), play = $('play');
+  // lambda = 1; z along the axis, x across it; as in the notebook: 40 lambda long, focal length 30 lambda
+  const NX = 512, XH = 20, DX = 2 * XH / NX, ZL = 40, DZ = 1 / 12, NZ = Math.round(ZL / DZ);
+  const XS = 12, RS = Math.round((XH - XS) / DX), NRW = Math.round(2 * XS / DX);   // rows shown: |x| < 12
+  const FL = 30, ZV = 2, R2 = 12, APC = 11;     // focal length, front vertex, back sphere of the anaclastic lens, plano-convex aperture
+  const xs = Float64Array.from({ length: NX }, (_, i) => XH - (i + .5) * DX);         // row 0 at the top
+  const ER = [new Float32Array(NZ * NRW), new Float32Array(NZ * NRW)], EI = [new Float32Array(NZ * NRW), new Float32Array(NZ * NRW)];
+  const Imax = [1, 1];
+  const off = document.createElement('canvas'); off.width = NZ; off.height = NRW;
+  const octx = off.getContext('2d'), img = octx.createImageData(NZ, NRW);
+  let W = 720, PH = 430, GAP = 30, tau = 0, playing = false, last = 0, lenses = [], rays = [[], []], info = [{}, {}];
+  const ASP = ZL / (2 * XS);
 
   // ---- FFT (radix 2, in place) ----
   const LOG = Math.log2(NX), rev = new Uint32Array(NX), cosT = new Float64Array(NX / 2), sinT = new Float64Array(NX / 2);
@@ -115,8 +108,6 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     }
     if (inv) for (let i = 0; i < NX; i++) { re[i] /= NX; im[i] /= NX; }
   }
-  // one step dz in the angular spectrum, in air (n = 1) and in glass (n = NG), with lambda = 1: exp(i kz dz);
-  // evanescent waves decay
   function propagator(n){
     const R = new Float64Array(NX), I = new Float64Array(NX);
     for (let i = 0; i < NX; i++) {
@@ -126,19 +117,32 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     }
     return [R, I];
   }
-  const [AR, AI] = propagator(1), [GR, GI] = propagator(NG);
-  // absorbing edges, so that light leaving the top or bottom does not come back in at the other side
-  const MASK = Float64Array.from(xs, x => { const a = Math.abs(x); return a < XH - 4 ? 1 : Math.pow(Math.cos((a - XH + 4) / 4 * Math.PI / 2), .08); });
+  const [AR, AI] = propagator(1);
+  const MASK = Float64Array.from(xs, x => { const a = Math.abs(x); return a < XH - 3 ? 1 : Math.pow(Math.cos((a - XH + 3) / 3 * Math.PI / 2), .08); });
 
-  // ---- the lens ----
-  const sag = (x, K) => { const c = 1 / RV, q = 1 - (1 + K) * c * c * x * x; return c * x * x / (1 + Math.sqrt(Math.max(q, 0))); };
-  const back = x => ZC - Math.sqrt(RHO * RHO - x * x);
-  function glassFraction(K){
-    // fraction of each cell (z step, x) that is glass, sampled 4 times along z
+  // ---- the two lenses: front(x), back(x), half-aperture, and the normals used to trace rays ----
+  function makeLenses(n){
+    // plano-convex: a sphere of radius f(n - 1) in front, flat behind, cut at half-aperture APC
+    const Rs = FL * (n - 1), T = Rs - Math.sqrt(Rs * Rs - APC * APC), zb = ZV + T;
+    const pc = { name: 'Plano-convex: spherical front, flat back', A: APC,
+      front: x => ZV + Rs - Math.sqrt(Rs * Rs - x * x), back: () => zb,
+      nFront: P => [(P[0] - ZV - Rs) / Rs, P[1] / Rs],                 // outward, into the air in front
+      nBack: () => [-1, 0] };                                           // facing a ray inside the glass
+    // anaclastic: an ellipse with eccentricity 1/n in front, a sphere of radius R2 centred on the focus behind
+    const a = FL * n / (n + 1), b = FL * Math.sqrt((n - 1) / (n + 1)), zc = ZV + a, zF = ZV + FL;
+    const front = x => zc - a * Math.sqrt(Math.max(0, 1 - x * x / (b * b))), back = x => zF - Math.sqrt(Math.max(0, R2 * R2 - x * x));
+    let lo = 0, hi = Math.min(b, R2) * .99999;
+    if (front(hi) < back(hi)) lo = hi; else for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (front(m) < back(m)) lo = m; else hi = m; }
+    const an = { name: 'Anaclastic: elliptical front, back sphere centred on the focus', A: Math.min(lo, APC), front, back,
+      nFront: P => { const g = [(P[0] - zc) / (a * a), P[1] / (b * b)], l = Math.hypot(g[0], g[1]); return [g[0] / l, g[1] / l]; },
+      nBack: P => [(P[0] - zF) / R2, P[1] / R2] };
+    return [pc, an];
+  }
+  function glassFraction(L){
     const G = new Float32Array(NZ * NX);
     for (let i = 0; i < NX; i++) {
-      const x = xs[i]; if (Math.abs(x) > AP) continue;
-      const z1 = ZV + sag(x, K), z2 = back(x);
+      const x = xs[i]; if (Math.abs(x) > L.A) continue;
+      const z1 = L.front(x), z2 = L.back(x);
       for (let j = Math.max(0, Math.floor(z1 / DZ) - 1); j <= Math.min(NZ - 1, Math.ceil(z2 / DZ) + 1); j++) {
         let s = 0; for (let m = 0; m < 4; m++) { const z = (j + (m + .5) / 4) * DZ; if (z >= z1 && z <= z2) s++; }
         G[j * NX + i] = s / 4;
@@ -146,15 +150,12 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     }
     return G;
   }
-  // Each step: the field is propagated as if all in air and as if all in glass, and the two are mixed,
-  // cell by cell, by the fraction of glass. This keeps the right wavelength, and so the right refraction,
-  // in both, even for light crossing at large angles.
-  function run(K, w, store){
-    const G = glassFraction(K), re = new Float64Array(NX), im = new Float64Array(NX);
-    const fr = new Float64Array(NX), fi = new Float64Array(NX), gr = new Float64Array(NX), gi = new Float64Array(NX);
+  // the field is propagated as if all in air and as if all in glass, and mixed cell by cell by the fraction of glass
+  function run(L, n, w, k){
+    const G = glassFraction(L), [GR, GI] = propagator(n), re = new Float64Array(NX), im = new Float64Array(NX);
+    const fr = new Float64Array(NX), fi = new Float64Array(NX);
     for (let i = 0; i < NX; i++) { re[i] = Math.exp(-Math.pow(xs[i] / w, 8)); im[i] = 0; }
-    const zb = back(AP), i0 = NX / 2 - 1;          // in the air beyond the whole lens; the two cells next to the axis
-    let peak = 0;
+    let mx = 0;
     for (let j = 0; j < NZ; j++) {
       let any = false; for (let i = 0; i < NX; i++) if (G[j * NX + i]) { any = true; break; }
       fft(re, im, false);
@@ -162,162 +163,131 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       for (let i = 0; i < NX; i++) { const r = re[i]; re[i] = r * AR[i] - im[i] * AI[i]; im[i] = r * AI[i] + im[i] * AR[i]; }
       fft(re, im, true);
       if (any) {
-        for (let i = 0; i < NX; i++) { gr[i] = fr[i] * GR[i] - fi[i] * GI[i]; gi[i] = fr[i] * GI[i] + fi[i] * GR[i]; }
-        fft(gr, gi, true);
-        for (let i = 0; i < NX; i++) { const g = G[j * NX + i]; if (g) { re[i] += g * (gr[i] - re[i]); im[i] += g * (gi[i] - im[i]); } }
+        for (let i = 0; i < NX; i++) { const r = fr[i]; fr[i] = r * GR[i] - fi[i] * GI[i]; fi[i] = r * GI[i] + fi[i] * GR[i]; }
+        fft(fr, fi, true);
+        for (let i = 0; i < NX; i++) { const g = G[j * NX + i]; if (g) { re[i] += g * (fr[i] - re[i]); im[i] += g * (fi[i] - im[i]); } }
       }
-      for (let i = 0; i < NX; i++) {
-        re[i] *= MASK[i]; im[i] *= MASK[i];
-        if (store) { ER[j * NX + i] = re[i]; EI[j * NX + i] = im[i]; }
-      }
-      if (j * DZ > zb) { const I = (re[i0] * re[i0] + im[i0] * im[i0] + re[i0 + 1] * re[i0 + 1] + im[i0 + 1] * im[i0 + 1]) / 2; if (I > peak) peak = I; }
+      for (let i = 0; i < NX; i++) { re[i] *= MASK[i]; im[i] *= MASK[i]; }
+      for (let r = 0; r < NRW; r++) { const i = RS + r, q = j * NRW + r; ER[k][q] = re[i]; EI[k][q] = im[i]; const I = re[i] * re[i] + im[i] * im[i]; if (I > mx) mx = I; }
     }
-    return peak;
+    Imax[k] = mx;
   }
 
-  // ---- rays, traced exactly: refraction at the conic, then at the sphere ----
-  function traceRays(K, w){
-    const out = [], n = 13;
-    for (let k = 0; k < n; k++) {
-      const x0 = (k / (n - 1) * 2 - 1) * Math.min(w * .97, AP - .05); if (Math.abs(x0) < 1e-6 && k !== (n - 1) / 2) continue;
-      const pts = [[0, x0]];
-      const c = 1 / RV, q = Math.sqrt(1 - (1 + K) * c * c * x0 * x0), sp = c * x0 / q;
-      const P = [ZV + sag(x0, K), x0]; pts.push(P);
-      let N = [-1, sp]; let nl = Math.hypot(...N); N = [N[0] / nl, N[1] / nl];   // normal facing the incoming ray
-      let d = refract([1, 0], N, 1 / NG); if (!d) { out.push(pts); continue; }
-      // the back sphere: |P + s d - C| = rho, first crossing
-      const oz = P[0] - ZC, ox = P[1], b = oz * d[0] + ox * d[1], cc = oz * oz + ox * ox - RHO * RHO, disc = b * b - cc;
-      if (disc < 0) { pts.push([P[0] + 40 * d[0], P[1] + 40 * d[1]]); out.push(pts); continue; }
-      const s = -b - Math.sqrt(disc), Q = [P[0] + s * d[0], P[1] + s * d[1]]; pts.push(Q);
-      N = [(Q[0] - ZC) / RHO, Q[1] / RHO];
-      d = refract(d, N, NG); if (!d) { out.push(pts); continue; }
-      const t = (ZL - Q[0]) / d[0]; pts.push([Q[0] + t * d[0], Q[1] + t * d[1]]);
-      out.push(pts);
-    }
-    return out;
-  }
+  // ---- rays, traced exactly ----
   function refract(d, N, r){
     const ci = -(d[0] * N[0] + d[1] * N[1]), k = 1 - r * r * (1 - ci * ci);
     if (k < 0) return null;
     const a = r * ci - Math.sqrt(k); return [r * d[0] + a * N[0], r * d[1] + a * N[1]];
   }
-
-  // ---- drawing ----
-  let rays = [];
-  function compute(){
-    const K = getK(), w = +ww.value;
-    Ipk = run(K, w, true);
-    Imax = 0; for (let k = 0; k < NZ * NX; k++) { const I = ER[k] * ER[k] + EI[k] * EI[k]; if (I > Imax) Imax = I; }
-    rays = traceRays(K, w);
-    readouts();
-    draw();
+  // where a ray from P along d meets the back surface: by bisection on z - back(x) along the ray
+  function toBack(L, P, d){
+    const f = t => P[0] + t * d[0] - L.back(P[1] + t * d[1]);
+    let lo = 0, hi = 2 * ZL; if (f(hi) < 0) return null;
+    for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; }
+    return [P[0] + hi * d[0], P[1] + hi * d[1]];
   }
-  function paint(){
-    const d = img.data, c = Math.cos(tau), s = Math.sin(tau), I0 = inten.checked ? 1 / Imax : 0;
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-      const k = j * NX + i, p = 4 * ((NX - 1 - i) * NZ + j);
-      if (I0) {
-        const v = Math.sqrt((ER[k] * ER[k] + EI[k] * EI[k]) * I0);     // square root, so the weak light shows too
-        d[p] = 255 * v; d[p + 1] = 224 * v; d[p + 2] = 0;
-      } else {
-        const v = Math.tanh(1.1 * (ER[k] * c + EI[k] * s));           // Re[E e^{-i omega t}]
-        d[p] = v > 0 ? 255 * v : 0; d[p + 1] = 0; d[p + 2] = v < 0 ? -255 * v : 0;
-      }
+  function trace(L, n, x0){
+    const P1 = [L.front(x0), x0], pts = [[0, x0], P1];
+    const d1 = refract([1, 0], L.nFront(P1), 1 / n); if (!d1) return { pts };
+    const P2 = toBack(L, P1, d1); if (!P2 || Math.abs(P2[1]) > L.A + 1e-6) return { pts };
+    pts.push(P2);
+    const d2 = refract(d1, L.nBack(P2), n); if (!d2) return { pts };
+    const t = (ZL - P2[0]) / d2[0]; pts.push([ZL, P2[1] + t * d2[1]]);
+    const zx = Math.abs(d2[1]) > 1e-12 ? P2[0] - P2[1] * d2[0] / d2[1] : null;   // where it crosses the axis
+    return { pts, zx };
+  }
+
+  function compute(){
+    const n = +nn.value, w = +ww.value;
+    lenses = makeLenses(n);
+    lenses.forEach((L, k) => {
+      run(L, n, w, k);
+      const xm = Math.min(w * .97, L.A - .05), list = [];
+      for (let x = -Math.floor(xm); x <= Math.floor(xm) + 1e-9; x += 1) list.push(trace(L, n, x));
+      rays[k] = list;
+      const zp = trace(L, n, .02).zx, ze = trace(L, n, xm).zx;
+      info[k] = { zp, ze, xm };
+    });
+    readouts(); draw();
+  }
+
+  function paint(k){
+    const d = img.data, c = Math.cos(tau), s = Math.sin(tau), I0 = inten.checked ? 1 / Imax[k] : 0, R = ER[k], I = EI[k];
+    for (let j = 0; j < NZ; j++) for (let r = 0; r < NRW; r++) {
+      const q = j * NRW + r, p = 4 * (r * NZ + j);
+      if (I0) { const v = Math.sqrt((R[q] * R[q] + I[q] * I[q]) * I0); d[p] = 255 * v; d[p + 1] = 224 * v; d[p + 2] = 0; }
+      else { const v = Math.tanh(1.1 * (R[q] * c + I[q] * s)); d[p] = v > 0 ? 255 * v : 0; d[p + 1] = 0; d[p + 2] = v < 0 ? -255 * v : 0; }
       d[p + 3] = 255;
     }
     octx.putImageData(img, 0, 0);
   }
   function draw(){
-    paint();
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H);
-    const X = z => z / ZL * W, Y = x => H / 2 - x / (2 * XH) * H, K = getK();
-    // the glass
-    ctx.beginPath();
-    for (let n = 0; n <= 80; n++) { const x = -AP + 2 * AP * n / 80; const z = ZV + sag(x, K); n ? ctx.lineTo(X(z), Y(x)) : ctx.moveTo(X(z), Y(x)); }
-    for (let n = 80; n >= 0; n--) { const x = -AP + 2 * AP * n / 80; ctx.lineTo(X(back(x)), Y(x)); }
-    ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2; ctx.stroke();
-    if (raysB.checked) {
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1;
-      for (const r of rays) { ctx.beginPath(); r.forEach((p, n) => n ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); }
-    }
-    // the focus of the ideal lens, at the centre of the second surface
-    const fx = X(ZC), fy = Y(0), a = Math.max(5, W * .012);
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath();
-    ctx.moveTo(fx - a, fy); ctx.lineTo(fx + a, fy); ctx.moveTo(fx, fy - a); ctx.lineTo(fx, fy + a); ctx.stroke();
-    // scale bar
-    const fs = Math.max(12, Math.min(W, H) * .04);
-    ctx.fillStyle = '#fff'; ctx.fillRect(W - 14 - X(10), H - 16, X(10), 3);
-    ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.textAlign = 'center';
-    ctx.fillText('10λ', W - 14 - X(10) / 2, H - 22);
-    ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.textAlign = 'left';
-    ctx.fillText('z →', 12, H - 14);
-  }
-  // where the rays leaving the lens cross the axis, measured from the focus +: all zero for the ideal lens
-  function spread(){
-    const cross = r => {
-      if (r.length < 4) return null;
-      const a = r[2], b = r[3]; if (Math.abs(a[1]) < 1e-6 || a[1] * b[1] > 0) return null;
-      return a[0] - a[1] * (b[0] - a[0]) / (b[1] - a[1]) - ZC;
-    };
-    const zs = rays.map(cross).filter(v => v !== null);
-    if (!zs.length) return '';
-    const f = v => (Math.abs(v) < .005 ? 0 : v).toFixed(2).replace('-', '−') + '&thinsp;<i>&lambda;</i>';
-    const edge = cross(rays[0]);
-    return (edge === null ? '' : 'The edge rays cross the axis <b>' + f(edge) + '</b> from the focus +<br>') +
-      'Spread of the crossings: <b>' + f(Math.max(...zs) - Math.min(...zs)) + '</b>';
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 2 * PH + GAP);
+    const fs = Math.max(12, W * .021);
+    lenses.forEach((L, k) => {
+      const y0 = k * (PH + GAP), X = z => z / ZL * W, Y = x => y0 + (XS - x) / (2 * XS) * PH;
+      paint(k);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, PH); ctx.clip();
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, y0, W, PH);
+      // the glass
+      ctx.beginPath();
+      for (let m = 0; m <= 100; m++) { const x = -L.A + 2 * L.A * m / 100; m ? ctx.lineTo(X(L.front(x)), Y(x)) : ctx.moveTo(X(L.front(x)), Y(x)); }
+      for (let m = 100; m >= 0; m--) { const x = -L.A + 2 * L.A * m / 100; ctx.lineTo(X(L.back(x)), Y(x)); }   // the edges are flat, at |x| = A
+      ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2; ctx.stroke();
+      if (raysB.checked) {
+        ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1;
+        for (const r of rays[k]) { ctx.beginPath(); r.pts.forEach((p, m) => m ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke(); }
+      }
+      // the paraxial focus
+      const zp = info[k].zp;
+      if (zp && zp < ZL) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; const px = X(zp), py = Y(0), a = 7; ctx.beginPath(); ctx.moveTo(px - a, py); ctx.lineTo(px + a, py); ctx.moveTo(px, py - a); ctx.lineTo(px, py + a); ctx.stroke(); }
+      ctx.restore();
+      ctx.font = `${fs}px system-ui,sans-serif`; ctx.textAlign = 'left';
+      const t = L.name, tw = ctx.measureText(t).width;
+      ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(6, y0 + 6, tw + 12, fs + 10); ctx.fillStyle = '#fff'; ctx.fillText(t, 12, y0 + fs + 9);
+    });
+    const sb = 5 / ZL * W, yb = 2 * PH + GAP - 14;
+    ctx.fillStyle = '#fff'; ctx.fillRect(W - 14 - sb, yb, sb, 3);
+    ctx.textAlign = 'center'; ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.fillText('5λ', W - 14 - sb / 2, yb - 6);
   }
   function readouts(){
-    const K = getK(), e = Math.sqrt(Math.max(0, -K));
-    const name = K > -.005 ? 'a sphere' : K < -.995 ? 'a parabola' : Math.abs(K - KANA) < .006 ? 'the anaclastic ellipse' : 'an ellipse';
-    $('kkv').textContent = (K < 0 ? '−' : '') + Math.abs(K).toFixed(2);
-    $('wwv').innerHTML = (+ww.value).toFixed(2) + '&thinsp;<i>&lambda;</i>';
-    $('ro').innerHTML = 'First surface: ' + name + (K < -.995 ? '' : ', eccentricity ' + e.toFixed(2)) + '<br>' +
-      spread();
+    $('wwv').innerHTML = (+ww.value).toFixed(1) + '&thinsp;<i>&lambda;</i>'; $('nnv').textContent = (+nn.value).toFixed(2);
+    const line = (k, lab) => { const I = info[k]; if (!I.ze || !I.zp) return `${lab}: the edge rays do not reach the focus`;
+      const dz = I.ze - I.zp; return `${lab}: rays at <i>x</i> = &plusmn;${I.xm.toFixed(1)}&thinsp;<i>&lambda;</i> cross the axis ` +
+        (Math.abs(dz) < .05 ? 'at the focus' : `${Math.abs(dz).toFixed(1)}&thinsp;<i>&lambda;</i> ${dz < 0 ? 'before' : 'beyond'} the focus`); };
+    $('ro').innerHTML = line(0, 'Plano-convex') + '<br>' + line(1, 'Anaclastic');
   }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau += Math.min(.1, (ts - last) / 1000) * 2 * Math.PI * .5;
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  let busy = false, again = false;
+  function schedule(){ if (busy) { again = true; return; } busy = true; setTimeout(() => { try { compute(); } finally { busy = false; if (again) { again = false; schedule(); } } }, 0); }
+  [ww, nn].forEach(e => e.addEventListener('input', () => { $('wwv').innerHTML = (+ww.value).toFixed(1) + '&thinsp;<i>&lambda;</i>'; $('nnv').textContent = (+nn.value).toFixed(2); schedule(); }));
+  [raysB, inten].forEach(e => e.addEventListener('change', draw));
 
   function layout(){
     const stage = cv.parentElement;
     let w = stage.clientWidth, h = window.innerHeight;
     if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
-    W = Math.max(280, Math.min(w, 900));
-    H = Math.round(W * 2 * XH / ZL);
-    if (window.innerWidth > 620 && H > h) { H = Math.max(220, h); W = Math.round(H * ZL / (2 * XH)); }
+    W = Math.max(280, Math.min(w, 900)); PH = Math.round(W / ASP); GAP = Math.round(W * .03);
+    if (window.innerWidth > 620 && 2 * PH + GAP > h) { PH = Math.max(120, Math.round((h - GAP) / 2)); W = Math.round(PH * ASP); }
     document.documentElement.classList.toggle('short', EMB && h < 520);
-    const dpr = window.devicePixelRatio || 1;
-    cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const dpr = window.devicePixelRatio || 1, H = 2 * PH + GAP;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw();
     try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
   }
-
-  function schedule(){ if (busy) return; busy = true; setTimeout(() => { try { compute(); } finally { busy = false; } }, 0); }
-  function frame(ts){
-    if (!playing) return;
-    if (last) tau = (tau + (ts - last) / 1000 * Math.PI) % (2 * Math.PI);
-    last = ts; draw(); requestAnimationFrame(frame);
-  }
-  play.addEventListener('click', () => {
-    playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; play.classList.toggle('on', playing);
-    if (playing) { last = 0; requestAnimationFrame(frame); }
-  });
-  const setK = v => { kk.value = v; schedule(); };
-  $('bsph').addEventListener('click', () => setK(0));
-  $('bell').addEventListener('click', () => setK(KANA.toFixed(2)));
-  $('bpar').addEventListener('click', () => setK(-1));
-  $('reset').addEventListener('click', () => {
-    kk.value = KANA.toFixed(2); ww.value = 15; tau = 0; playing = false; play.textContent = 'Play'; play.classList.remove('on');
-    inten.checked = false; raysB.checked = false; schedule();
-  });
-  [kk, ww].forEach(e => e.addEventListener('input', schedule));
-  inten.addEventListener('change', draw); raysB.addEventListener('change', draw);
   let lastW = 0;
   window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
   try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
   lastW = window.innerWidth;
-  compute(); layout();
+  compute(); layout(); setPlaying(true);
 })();
 </script>
 </body>

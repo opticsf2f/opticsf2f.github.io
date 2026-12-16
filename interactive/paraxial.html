@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paraxial spherical wave</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>The paraxial spherical wave</h1>
+    <span class="sub">A wave spreading from a point source at the left. Near the axis its circular wave fronts are well described by parabolas: the paraxial (Fresnel) approximation.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="A spherical wave from a point source, with its exact circular wave fronts and the paraxial parabolic ones, and the phase across a chosen plane"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="zp"><span>distance from the source, <i>z</i></span><span class="val" id="zpv"></span></label>
+        <input id="zp" type="range" min="1" max="15.5" step="0.25" value="8">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="ex" checked> Exact wave fronts (white)</label>
+      <label class="tg"><input type="checkbox" id="pa" checked> Paraxial wave fronts <span style="color:#9A7A00">(yellow, dashed)</span></label>
+      <label class="tg"><input type="checkbox" id="rg" checked> Region where the paraxial phase is within a quarter wave</label>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; Distances in wavelengths. The colours show the phase only: the 1/<i>r</i>&prime; fall in amplitude is left out.<br>
+        Exact wave fronts are circles, <i>r</i>&prime; = const. Paraxial ones are parabolas, <i>z</i> + <i>&rho;</i><sup>2</sup>/2<i>z</i> = const (eqn (2.36)).<br>
+        <b>Right:</b> the phase factor across the plane at <i>z</i> (the vertical line), after taking out e<sup>i<i>kz</i></sup>: exact, cos&thinsp;<i>k</i>(<i>r</i>&prime; &minus; <i>z</i>) <b style="color:#00869E">(cyan)</b>, and paraxial, cos&thinsp;(<i>k&rho;</i><sup>2</sup>/2<i>z</i>) <b style="color:#9A7A00">(yellow)</b>. Compare Optics f2f, Figs. 2.13 and 2.14.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const zp = $('zp'), play = $('play'), exB = $('ex'), paB = $('pa'), rgB = $('rg');
+  const CYAN = '#00FFFF', YELLOW = '#FFE000', CREST = 'rgba(255,255,255,.75)';
+  const ZL = 17, XH = 6, Z0 = -1;                 // map: z from -1 to 16, x from -6 to 6 (wavelengths)
+  const MAPF = .74;                               // fraction of the width used by the map
+  const ASP = (ZL / (2 * XH)) / MAPF;
+  const NZ = 384, NXp = 216;
+  const off = document.createElement('canvas'); off.width = NZ; off.height = NXp;
+  const octx = off.getContext('2d'), img = octx.createImageData(NZ, NXp);
+  let W = 800, H = 400, tau = 0, playing = false, last = 0;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+  const TAU = 2 * Math.PI;
+
+  function draw(){
+    const Wm = W * MAPF, s = Wm / ZL, X = z => (z - Z0) * s, Y = x => H / 2 - x * s, f = tau / TAU, z1 = +zp.value;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // the phase of the field, cos 2pi(r - f), as in the other figures (the 1/r fall in amplitude is left out); source at the origin
+    const d = img.data;
+    for (let j = 0; j < NXp; j++) {
+      const x = XH - (j + .5) / NXp * 2 * XH;
+      for (let i = 0; i < NZ; i++) {
+        const z = Z0 + (i + .5) / NZ * ZL, r = Math.hypot(z, x), k = 4 * (j * NZ + i);
+        const v = Math.cos(TAU * (r - f)), a = Math.abs(v);
+        d[k] = v > 0 ? 255 * a : 0; d[k + 1] = 0; d[k + 2] = v < 0 ? 255 * a : 0; d[k + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, Wm, H);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, Wm, H); ctx.clip();
+    // where the paraxial phase is within a quarter wave of the exact one: rho^4/8z^3 < 1/4, i.e. rho < (2 z^3)^(1/4)
+    if (rgB.checked) {
+      ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]);
+      const up = [], dn = [];
+      for (let n = 0; n <= 200; n++) { const z = n / 200 * (ZL + Z0); const rr = Math.pow(2 * z * z * z, .25); up.push([X(z), Y(rr)]); dn.push([X(z), Y(-rr)]); }
+      ctx.beginPath(); up.forEach((p, n) => n ? ctx.lineTo(...p) : ctx.moveTo(...p)); dn.reverse().forEach(p => ctx.lineTo(...p)); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); dn.reverse(); up.forEach((p, n) => n ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.stroke();
+      ctx.beginPath(); dn.forEach((p, n) => n ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const ph = f - Math.floor(f);
+    if (exB.checked) {                             // circles r = m + ph
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
+      for (let m = 0; m <= ZL + XH + 2; m++) { const R = m + ph; if (R < .05) continue; ctx.beginPath(); ctx.arc(X(0), Y(0), R * s, -Math.PI / 2, Math.PI / 2); ctx.stroke(); }
+    }
+    if (paB.checked) {                             // parabolas z + x^2/2z = D: z = (D + sqrt(D^2 - 2x^2))/2
+      ctx.strokeStyle = YELLOW; ctx.lineWidth = 2.2; ctx.setLineDash([8, 5]);
+      for (let m = 1; m <= ZL + 2; m++) {
+        const D = m + ph, xm = D / Math.SQRT2; ctx.beginPath();
+        for (let n = -120; n <= 120; n++) { const x = xm * n / 120, z = (D + Math.sqrt(Math.max(0, D * D - 2 * x * x))) / 2; n > -120 ? ctx.lineTo(X(z), Y(x)) : ctx.moveTo(X(z), Y(x)); }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+    // the source, the axis and the plane at z
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(Wm, Y(0)); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(0), Y(0), 4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = CYAN; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(z1), 0); ctx.lineTo(X(z1), H); ctx.stroke();
+    const fs = Math.max(12, Math.min(16, W * .02));
+    ctx.font = serif(fs); ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText('z', Wm - 8, Y(0) - 7);
+    ctx.textAlign = 'left'; ctx.fillText('x', X(0) + 7, fs + 4);
+    // the phase across the plane, plotted sideways, sharing the x axis with the map
+    const P0 = Wm + 14, P1 = W - 10, PC = (P0 + P1) / 2, PA = (P1 - P0) / 2 - 4, U = x => PC + PA * x;
+    ctx.fillStyle = '#000'; ctx.fillRect(Wm, 0, W - Wm, H);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(PC, 0); ctx.lineTo(PC, H); ctx.moveTo(P0, Y(0)); ctx.lineTo(P1, Y(0)); ctx.stroke();
+    if (rgB.checked) {
+      const rr = Math.pow(2 * z1 * z1 * z1, .25);
+      ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(P0, Y(rr), P1 - P0, Y(-rr) - Y(rr));
+    }
+    for (const [col, g, w] of [[CYAN, x => Math.hypot(z1, x) - z1, 2.4], [YELLOW, x => x * x / (2 * z1), 1.6]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+      for (let n = 0; n <= 600; n++) { const x = XH - n / 600 * 2 * XH; const v = Math.cos(TAU * g(x)); n ? ctx.lineTo(U(v), Y(x)) : ctx.moveTo(U(v), Y(x)); }
+      ctx.stroke();
+    }
+    ctx.font = `${fs * .75}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.fillText('across the plane', PC, fs);
+    readouts(z1);
+  }
+
+  function readouts(z1){
+    const rr = Math.pow(2 * z1 * z1 * z1, .25);
+    $('zpv').innerHTML = z1.toFixed(1) + '&thinsp;<i>&lambda;</i>';
+    $('ro').innerHTML = `the paraxial phase is within a quarter wave out to <i>&rho;</i> = (2<i>z</i><sup>3</sup>)<sup>1/4</sup> = ${rr.toFixed(1)}&thinsp;<i>&lambda;</i>, ` +
+      `an angle of ${(Math.atan(rr / z1) * 180 / Math.PI).toFixed(0)}° from the axis<br>` +
+      `at <i>&rho;</i> = ${XH}&thinsp;<i>&lambda;</i> the exact wave front is ${(Math.hypot(z1, XH) - z1).toFixed(2)}&thinsp;<i>&lambda;</i> behind the plane wave, the paraxial one ${(XH * XH / (2 * z1)).toFixed(2)}&thinsp;<i>&lambda;</i>`;
+  }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau += Math.min(.1, (ts - last) / 1000) * TAU * .5;
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  zp.addEventListener('input', draw);
+  [exB, paB, rgB].forEach(e => e.addEventListener('change', draw));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 960)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(200, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>

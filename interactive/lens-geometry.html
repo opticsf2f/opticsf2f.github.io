@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geometry of a lens</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Geometry of a lens</h1>
+    <span class="sub">A plane wave, as wide as the lens, passes through a plano-convex lens. The glass is thickest on the axis, so the wave there is delayed most: the delay falls off quadratically with the distance from the axis, and the wave leaves the lens converging on a focus.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="A plane wave passing through a plano-convex lens and converging on its focus, with the phase delay across the lens plotted beside it"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="rl"><span>radius of curvature <i>R</i><sub>L</sub></span><span class="val" id="rlv"></span></label>
+        <input id="rl" type="range" min="6.5" max="12" step="0.1" value="8">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="nn"><span>refractive index <i>n</i></span><span class="val" id="nnv"></span></label>
+        <input id="nn" type="range" min="1.4" max="2" step="0.01" value="1.5">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="cr" checked> Wave crests (white)</label>
+      <label class="tg"><input type="checkbox" id="pb" checked> Paraxial (parabolic) surface <span style="color:#9A7A00">(yellow, dashed)</span></label>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; Distances in wavelengths; the lens is 12&lambda; across.<br>
+        Inside the lens the field is found as in eqn (2.43): at height <i>&rho;</i>, a path <i>t</i> in glass, where the phase grows as <i>nkt</i>, and <i>t</i><sub>0</sub> &minus; <i>t</i> in air. After the lens the wave is drawn as the ideal converging spherical wave, centred on the focus <i>f</i> = <i>R</i><sub>L</sub>/(<i>n</i> &minus; 1) (eqn (2.46)), measured from the lens.<br>
+        <b>Right:</b> the delay the lens adds, (<i>n</i> &minus; 1)<i>t</i>, in wavelengths: exact <b style="color:#00869E">(cyan)</b>, and paraxial, (<i>n</i> &minus; 1)(<i>t</i><sub>0</sub> &minus; <i>&rho;</i><sup>2</sup>/2<i>R</i><sub>L</sub>) <b style="color:#9A7A00">(yellow)</b>. Compare Optics f2f, Figs. 2.16 and 2.17.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const rl = $('rl'), nn = $('nn'), play = $('play'), crB = $('cr'), pbB = $('pb');
+  const CYAN = '#00FFFF', YELLOW = '#FFE000';
+  const Z0 = -3, ZL = 29, XH = 7.5, AP = 6;       // map: z from -3 to 26, x from -7.5 to 7.5; lens aperture radius 6
+  const MAPF = .8, ASP = (ZL / (2 * XH)) / MAPF;
+  const NZ = 580, NXp = 300;
+  const off = document.createElement('canvas'); off.width = NZ; off.height = NXp;
+  const octx = off.getContext('2d'), img = octx.createImageData(NZ, NXp);
+  let W = 900, H = 400, tau = 0, playing = false, last = 0;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+  const TAU = 2 * Math.PI;
+
+  function params(){
+    const R = +rl.value, n = +nn.value, t0 = R - Math.sqrt(R * R - AP * AP), f = R / (n - 1);
+    const t = r => Math.abs(r) >= AP ? 0 : Math.sqrt(R * R - r * r) - (R - t0);   // eqn (2.42)
+    return { R, n, t0, f, t, zF: t0 + f };
+  }
+  // phase in waves at (z, x): plane wave before the lens, eqn (2.43) inside, ideal converging wave after; null where there is no light
+  function phase(z, x, P){
+    if (Math.abs(x) > AP) return null;                // a beam as wide as the lens
+    if (z <= 0) return z;
+    if (z <= P.t0) { const t = P.t(x); return z <= t ? P.n * z : P.n * t + (z - t); }
+    // after the lens: inside the cone from the lens edge through the focus
+    const u = (z - P.t0) / P.f, edge = AP * Math.abs(1 - u);
+    if (Math.abs(x) > edge + .02) return null;
+    const dist = Math.hypot(P.zF - z, x), C = P.n * P.t0 + P.f;
+    return z < P.zF ? C - dist : C + dist;
+  }
+
+  function draw(){
+    const P = params(), Wm = W * MAPF, s = Wm / ZL, X = z => (z - Z0) * s, Y = x => H / 2 - x * s, ph0 = tau / TAU;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const d = img.data;
+    for (let j = 0; j < NXp; j++) {
+      const x = XH - (j + .5) / NXp * 2 * XH;
+      for (let i = 0; i < NZ; i++) {
+        const z = Z0 + (i + .5) / NZ * ZL, p = phase(z, x, P), k = 4 * (j * NZ + i);
+        if (p === null) { d[k] = d[k + 1] = d[k + 2] = 0; d[k + 3] = 255; continue; }
+        const v = Math.cos(TAU * (p - ph0)), a = Math.abs(v);
+        d[k] = v > 0 ? 255 * a : 0; d[k + 1] = 0; d[k + 2] = v < 0 ? 255 * a : 0; d[k + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, Wm, H);
+    // the lens: flat face at z = 0, spherical face of radius R_L centred at z = t0 - R_L
+    const lensPath = () => { ctx.beginPath(); ctx.moveTo(X(0), Y(AP)); for (let n = 0; n <= 120; n++) { const x = AP - 2 * AP * n / 120; ctx.lineTo(X(P.t(x)), Y(x)); } ctx.lineTo(X(0), Y(-AP)); ctx.closePath(); };
+    lensPath(); ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+    if (pbB.checked) {
+      ctx.strokeStyle = YELLOW; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath();
+      for (let n = 0; n <= 120; n++) { const x = AP - 2 * AP * n / 120, z = P.t0 - x * x / (2 * P.R); n ? ctx.lineTo(X(z), Y(x)) : ctx.moveTo(X(z), Y(x)); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    // crests: where the phase is a whole number of waves, found column by column
+    if (crB.checked) {
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.4;
+      const NXc = 360, NZc = 900, dz = ZL / NZc;
+      for (let j = 0; j <= NXc; j++) {
+        const x = XH - j / NXc * 2 * XH; let prev = null;
+        for (let i = 0; i <= NZc; i++) {
+          const z = Z0 + i * dz, p = phase(z, x, P);
+          if (p !== null && prev !== null && Math.floor(p - ph0) !== Math.floor(prev - ph0)) {
+            const m = Math.floor(p - ph0) + ph0, zc = z - dz * (p - m) / (p - prev);
+            ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(X(zc) - .45, Y(x) - .5, .9, 1);
+          }
+          prev = p;
+        }
+      }
+    }
+    // axis, focus, labels
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, Y(0)); ctx.lineTo(Wm, Y(0)); ctx.stroke();
+    const fs = Math.max(12, Math.min(16, W * .018));
+    ctx.fillStyle = '#fff'; ctx.font = serif(fs);
+    if (P.zF < ZL + Z0) { ctx.beginPath(); ctx.arc(X(P.zF), Y(0), 3.5, 0, TAU); ctx.fill(); ctx.textAlign = 'center'; ctx.fillText('f', X(P.zF), Y(0) + fs + 6); }
+    ctx.textAlign = 'right'; ctx.fillText('z', Wm - 8, Y(0) - 7);
+    ctx.textAlign = 'left'; ctx.fillText('ρ′', X(0) + 6, fs + 4);
+    // the delay plot, sideways, sharing the rho axis
+    const P0 = Wm + 16, P1 = W - 10, dmax = (2 - 1) * 2.7, U = v => P0 + (P1 - P0) * v / Math.max(dmax * .55, (P.n - 1) * P.t0 * 1.15);
+    ctx.fillStyle = '#000'; ctx.fillRect(Wm, 0, W - Wm, H);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(P0, 0); ctx.lineTo(P0, H); ctx.moveTo(P0, Y(0)); ctx.lineTo(P1, Y(0)); ctx.stroke();
+    for (const [col, g, w, dash] of [[CYAN, x => (P.n - 1) * P.t(x), 2.6, []], [YELLOW, x => Math.abs(x) > AP ? null : (P.n - 1) * (P.t0 - x * x / (2 * P.R)), 1.8, [6, 4]]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash); ctx.beginPath(); let started = false;
+      for (let n = 0; n <= 400; n++) { const x = AP - 2 * AP * n / 400, v = g(x); if (v === null) continue; started ? ctx.lineTo(U(v), Y(x)) : ctx.moveTo(U(v), Y(x)); started = true; }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.font = `${fs * .75}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText('delay (waves)', P0 + 2, fs);
+    ctx.textAlign = 'center'; ctx.fillText((P.n - 1) * P.t0 < 10 ? ((P.n - 1) * P.t0).toFixed(2) : '', U((P.n - 1) * P.t0), Y(0) + fs + 4);
+    readouts(P);
+  }
+
+  function readouts(P){
+    $('rlv').innerHTML = P.R.toFixed(1) + '&thinsp;<i>&lambda;</i>';
+    $('nnv').textContent = P.n.toFixed(2);
+    const ex = (P.n - 1) * P.t0, pa = (P.n - 1) * AP * AP / (2 * P.R);
+    $('ro').innerHTML = `centre thickness <i>t</i><sub>0</sub> = ${P.t0.toFixed(2)}&thinsp;<i>&lambda;</i>; focal length <i>f</i> = <i>R</i><sub>L</sub>/(<i>n</i> &minus; 1) = ${P.f.toFixed(1)}&thinsp;<i>&lambda;</i><br>` +
+      `extra delay on the axis compared with the edge: ${ex.toFixed(2)} waves (paraxial: ${pa.toFixed(2)})`;
+  }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau += Math.min(.1, (ts - last) / 1000) * TAU * .5;
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  [rl, nn].forEach(e => e.addEventListener('input', draw));
+  [crB, pbB].forEach(e => e.addEventListener('change', draw));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 960)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(200, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>

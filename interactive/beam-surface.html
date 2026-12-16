@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A beam at a surface</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+  .side{flex:0 0 260px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A beam at a surface</h1>
+    <span class="sub">A light beam meets a flat glass surface. Part of it is reflected and part refracted. The field is exact: the beam is a sum of plane waves, and each is reflected and transmitted with its own Fresnel coefficient.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="A light beam meeting a flat surface between air and glass, with the reflected and refracted beams"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="ti"><span>angle of incidence <i>&theta;</i><sub>i</sub></span><span class="val" id="tiv"></span></label>
+        <input id="ti" type="range" min="0" max="80" step="1" value="40">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="nn"><span>refractive index <i>n</i></span><span class="val" id="nnv"></span></label>
+        <input id="nn" type="range" min="1" max="2.5" step="0.01" value="1.5">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="ww"><span>beam width</span><span class="val" id="wwv"></span></label>
+        <input id="ww" type="range" min="1.5" max="6" step="0.25" value="3">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="fa" class="on">From air</button>
+        <button id="fg">From glass</button>
+        <button id="play">Play</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="rf" checked> Reflected wave</label>
+      <label class="tg"><input type="checkbox" id="inten"> Intensity instead of the field</label>
+      <label class="tg"><input type="checkbox" id="rays" checked> Rays</label>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; The glass is shaded.<br>
+        The light is s polarized: its field points out of the picture. Where the incident and reflected waves overlap they interfere; turn off <b>Reflected wave</b> to see the incident beam alone.<br>
+        <b>From glass:</b> beyond the critical angle there is no transmitted beam, but the field still reaches a little way past the surface: an evanescent wave, which dies away within about a wavelength.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const ti = $('ti'), nn = $('nn'), ww = $('ww'), rfB = $('rf'), intB = $('inten'), raysB = $('rays'), play = $('play');
+  // the plane-wave sum is done on a wide grid in x (so that no copy of the beam wraps round into view); lambda = 1
+  const NX = 2048, DX = 1 / 16, ZD = 20, XD = 12.5, NZ = 480, DZ = 2 * ZD / NZ, ASP = ZD / XD;
+  const R0 = NX / 2 - Math.round(XD / DX), NR = 2 * Math.round(XD / DX);     // the rows shown
+  const ER = new Float32Array(NZ * NR), EI = new Float32Array(NZ * NR);
+  const off = document.createElement('canvas'); off.width = NZ; off.height = NR;
+  const octx = off.getContext('2d'), img = octx.createImageData(NZ, NR);
+  let W = 720, H = 450, tau = 0, playing = false, last = 0, fromGlass = false, Imax = 1, info = {};
+  const deg = v => v * Math.PI / 180, todeg = v => v * 180 / Math.PI;
+
+  // ---- FFT (radix 2, in place) ----
+  const LOG = Math.log2(NX), rev = new Uint32Array(NX), cosT = new Float64Array(NX / 2), sinT = new Float64Array(NX / 2);
+  for (let i = 0; i < NX; i++) { let r = 0; for (let b = 0; b < LOG; b++) r |= ((i >> b) & 1) << (LOG - 1 - b); rev[i] = r; }
+  for (let i = 0; i < NX / 2; i++) { cosT[i] = Math.cos(2 * Math.PI * i / NX); sinT[i] = Math.sin(2 * Math.PI * i / NX); }
+  function ifft(re, im){
+    for (let i = 0; i < NX; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let size = 2; size <= NX; size <<= 1) {
+      const half = size >> 1, step = NX / size;
+      for (let i = 0; i < NX; i += size) for (let j = 0; j < half; j++) {
+        const k = j * step, wr = cosT[k], wi = sinT[k], a = i + j, b = a + half;
+        const tr = re[b] * wr - im[b] * wi, tI = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - tr; im[b] = im[a] - tI; re[a] += tr; im[a] += tI;
+      }
+    }
+  }
+  // kz / 2 pi for spatial frequency u in a medium of index n: real, or imaginary (evanescent, decaying)
+  const kzOf = (n, u) => { const q = n * n - u * u; return q >= 0 ? [Math.sqrt(q), 0] : [0, Math.sqrt(-q)]; };
+  const cdiv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+
+  function compute(){
+    const th = deg(+ti.value), n = +nn.value, w = +ww.value, n1 = fromGlass ? n : 1, n2 = fromGlass ? 1 : n;
+    // the incident beam as a sum of plane waves at angles theta + alpha, with a gaussian spread of alpha
+    const ms = [], A = [], K1 = [], K2 = [], Rr = [], Tt = [];
+    let sum = 0;
+    for (let i = 0; i < NX; i++) {
+      const m = i < NX / 2 ? i : i - NX, u = m / (NX * DX);
+      if (Math.abs(u) >= n1) continue;
+      const al = Math.asin(u / n1) - th, a = Math.exp(-Math.pow(Math.PI * n1 * w * al, 2));
+      if (a < 1e-7) continue;
+      const k1 = kzOf(n1, u), k2 = kzOf(n2, u);
+      const r = cdiv([k1[0] - k2[0], k1[1] - k2[1]], [k1[0] + k2[0], k1[1] + k2[1]]);   // s polarization
+      ms.push(i); A.push(a * (m & 1 ? -1 : 1)); K1.push(k1[0]); K2.push(k2); Rr.push(r); Tt.push([1 + r[0], r[1]]);
+      sum += a;
+    }
+    const re = new Float64Array(NX), im = new Float64Array(NX), refl = rfB.checked, L = ms.length;
+    for (let q = 0; q < L; q++) A[q] /= sum;
+    Imax = 0;
+    for (let j = 0; j < NZ; j++) {
+      const z = -ZD + (j + .5) * DZ; re.fill(0); im.fill(0);
+      for (let q = 0; q < L; q++) {
+        const i = ms[q], a = A[q];
+        if (z < 0) {
+          const p = 2 * Math.PI * K1[q] * z, c = Math.cos(p), s = Math.sin(p);
+          re[i] = a * c; im[i] = a * s;                                   // incident: exp(i kz z)
+          if (refl) { const r = Rr[q]; re[i] += a * (r[0] * c + r[1] * s); im[i] += a * (r[1] * c - r[0] * s); }   // reflected: r exp(-i kz z)
+        } else {
+          const k = K2[q], t = Tt[q], e = Math.exp(-2 * Math.PI * k[1] * z), p = 2 * Math.PI * k[0] * z, c = e * Math.cos(p), s = e * Math.sin(p);
+          re[i] = a * (t[0] * c - t[1] * s); im[i] = a * (t[0] * s + t[1] * c);
+        }
+      }
+      ifft(re, im);
+      for (let r = 0; r < NR; r++) {
+        const i = R0 + NR - 1 - r, k = j * NR + r;           // row 0 at the top (largest x)
+        ER[k] = re[i]; EI[k] = im[i]; const I = re[i] * re[i] + im[i] * im[i]; if (I > Imax) Imax = I;
+      }
+    }
+    // the central ray, and the power reflectivity of a plane wave at theta
+    const st = n1 / n2 * Math.sin(th), tir = Math.abs(st) >= 1;
+    const k1 = kzOf(n1, n1 * Math.sin(th)), k2 = kzOf(n2, n1 * Math.sin(th)), r = cdiv([k1[0] - k2[0], k1[1] - k2[1]], [k1[0] + k2[0], k1[1] + k2[1]]);
+    info = { th, tt: tir ? null : Math.asin(st), R: r[0] * r[0] + r[1] * r[1], tir, n1, n2, n };
+    readouts(); draw();
+  }
+
+  function paint(){
+    const d = img.data, c = Math.cos(tau), s = Math.sin(tau), I0 = intB.checked ? 1 / Imax : 0;
+    for (let j = 0; j < NZ; j++) for (let r = 0; r < NR; r++) {
+      const k = j * NR + r, p = 4 * (r * NZ + j);
+      if (I0) { const v = Math.sqrt((ER[k] * ER[k] + EI[k] * EI[k]) * I0); d[p] = 255 * v; d[p + 1] = 224 * v; d[p + 2] = 0; }
+      else { const v = Math.tanh(1.3 * (ER[k] * c + EI[k] * s)); d[p] = v > 0 ? 255 * v : 0; d[p + 1] = 0; d[p + 2] = v < 0 ? -255 * v : 0; }
+      d[p + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+  }
+  function draw(){
+    paint();
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H);
+    const X = z => (z + ZD) / (2 * ZD) * W, Y = x => H / 2 - x / (2 * XD) * H, I = info;
+    // the glass: on the right going in, on the left coming out
+    ctx.fillStyle = 'rgba(255,255,255,.12)';
+    if (fromGlass) ctx.fillRect(0, 0, X(0), H); else ctx.fillRect(X(0), 0, W - X(0), H);
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), H); ctx.stroke();
+    if (raysB.checked) {
+      const L = 60, ray = (a, b) => { ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(L * a), Y(L * b)); ctx.stroke(); };
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2;
+      ray(-Math.cos(I.th), -Math.sin(I.th));                         // incident, coming from lower left
+      if (rfB.checked) { ctx.setLineDash([6, 5]); ray(-Math.cos(I.th), Math.sin(I.th)); ctx.setLineDash([]); }
+      if (I.tt !== null) ray(Math.cos(I.tt), Math.sin(I.tt));
+      ctx.setLineDash([3, 5]); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(X(-5), Y(0)); ctx.lineTo(X(5), Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const fs = Math.max(12, W * .022);
+    ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.fillStyle = '#fff';
+    const lab = (t, x, al) => { ctx.textAlign = al; const w = ctx.measureText(t).width; ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(al === 'left' ? x - 4 : x - w - 4, 4, w + 8, fs + 8); ctx.fillStyle = '#fff'; ctx.fillText(t, x, fs + 6); };
+    lab(fromGlass ? `glass, n = ${I.n.toFixed(2)}` : 'air', 8, 'left');
+    lab(fromGlass ? 'air' : `glass, n = ${I.n.toFixed(2)}`, W - 8, 'right');
+    // scale bar: 5 wavelengths in air
+    const sb = 5 / (2 * ZD) * W; ctx.fillStyle = '#fff'; ctx.fillRect(W - 14 - sb, H - 16, sb, 3);
+    ctx.textAlign = 'center'; ctx.font = `italic ${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.fillText('5λ', W - 14 - sb / 2, H - 22);
+  }
+  function readouts(){
+    const I = info;
+    $('tiv').textContent = (+ti.value) + '°'; $('nnv').textContent = (+nn.value).toFixed(2); $('wwv').innerHTML = (+ww.value).toFixed(2) + '&thinsp;<i>&lambda;</i>';
+    $('ro').innerHTML = I.tir
+      ? `beyond the critical angle (${todeg(Math.asin(I.n2 / I.n1)).toFixed(1)}°): total internal reflection, <i>R</i> = 100%`
+      : `refracted angle <i>&theta;</i><sub>t</sub> = ${todeg(I.tt).toFixed(1)}°<br>reflected power <i>R</i> = ${(100 * I.R).toFixed(1)}%, transmitted <i>T</i> = ${(100 - 100 * I.R).toFixed(1)}%`;
+    $('fa').classList.toggle('on', !fromGlass); $('fg').classList.toggle('on', fromGlass);
+  }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau += Math.min(.1, (ts - last) / 1000) * 2 * Math.PI * .5;
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  let busy = false, again = false;
+  function schedule(){ if (busy) { again = true; return; } busy = true; setTimeout(() => { try { compute(); } finally { busy = false; if (again) { again = false; schedule(); } } }, 0); }
+  [ti, nn, ww].forEach(e => e.addEventListener('input', schedule));
+  rfB.addEventListener('change', schedule);
+  [intB, raysB].forEach(e => e.addEventListener('change', draw));
+  $('fa').addEventListener('click', () => { fromGlass = false; schedule(); });
+  $('fg').addEventListener('click', () => { fromGlass = true; schedule(); });
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(280, Math.min(w, 960)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(180, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  compute(); layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>
