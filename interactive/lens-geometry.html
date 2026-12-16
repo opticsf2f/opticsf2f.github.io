@@ -141,7 +141,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
           const z = Z0 + i * dz, p = phase(z, x, P);
           if (p !== null && prev !== null && Math.floor(p - ph0) !== Math.floor(prev - ph0)) {
             const m = Math.floor(p - ph0) + ph0, zc = z - dz * (p - m) / (p - prev);
-            ctx.fillStyle = '#fff'; ctx.fillRect(X(zc) - .8, Y(x) - .8, 1.6, 1.6);
+            ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(X(zc) - .45, Y(x) - .5, .9, 1);
           }
           prev = p;
         }
