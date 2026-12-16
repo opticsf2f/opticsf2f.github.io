@@ -18,7 +18,7 @@ $$
 
 **Try:** press **θ<sub>i</sub> = 0** and raise $n$: the wave goes straight on, but its crests close up to $\lambda/n$. Then tilt the incoming wave. The cyan curve, the field along the boundary, is the same on both sides, so the crests meet at the boundary and the wave inside must turn towards the normal. Compare water, glass and diamond: the larger $n$, the more the wave turns.
 
-## Reflection at a surface: Fresnel coefficients and Brewster's angle
+## Reflection at a surface: Fresnel coefficients
 
 At a surface, part of the light is reflected. Conservation of energy, and continuity of the field along the surface, give the share of the field that is reflected (Optics f2f, Section 2.9). It depends on the polarization: s (or $\perp$) when the field is perpendicular to the plane of incidence, p (or $\parallel$) when it lies in that plane. For light going from air into a medium of index $n$ (eqns (2.26) and (2.30)),
 
@@ -27,7 +27,25 @@ $$
 \frac{E^\parallel_\mathrm{r}}{E^\parallel_\mathrm{i}} = \frac{-n\cos\theta_\mathrm{i}+\cos\theta_\mathrm{t}}{n\cos\theta_\mathrm{i}+\cos\theta_\mathrm{t}}\,.
 $$
 
-The reflectivity is the square, $R = |E_\mathrm{r}/E_\mathrm{i}|^2$: about 4% for glass at normal incidence (eqn (2.32)). For p polarization, the reflection vanishes at Brewster's angle, $\tan\theta_\mathrm{B} = n$ (Section 2.10). Going the other way, from glass into air, the law of refraction has no solution beyond the critical angle, $\sin\theta_\mathrm{c} = 1/n$: there is no transmitted ray, and all the light is reflected.
+The reflectivity is the square, $R = |E_\mathrm{r}/E_\mathrm{i}|^2$. At normal incidence, for either polarization, $R = [(1-n)/(1+n)]^2$ (eqn (2.32)): about 4% for glass.
+
+## Thin films and anti-reflection coatings
+
+A thin layer on a surface gives two reflections, one from each side of the layer, and the two reflected waves interfere (Optics f2f, Example 3.6 and Fig. 3.22). If the light that goes through the layer and back is delayed by half a wavelength, the two reflections arrive out of step and cancel. For a layer of index $n_1$ and thickness $\ell$ on a substrate of index $n_2$, the reflection vanishes when the layer is a quarter wave thick, $n_1\ell = \lambda/4$ (or $3\lambda/4$, $5\lambda/4$, …), and its index is
+
+$$
+n_1 = \sqrt{n_0 n_2}
+$$
+
+(eqn (3.44)), which makes the two reflections equally strong. This is an anti-reflection coating. The same interference gives the colours of soap bubbles and oil films on water, where the thickness that cancels the reflection depends on the wavelength.
+
+<iframe src="thin-film.html" title="A wave reflected and transmitted by a thin layer on glass: the separate reflections and their sum, with the reflectivity against the layer thickness" style="width:100%; height:1150px; border:0"></iframe>
+
+**Try:** change the layer thickness and watch the total reflected wave in the bottom panel come and go. For a layer index between those of air and the substrate, the two reflections add when the light's round trip in the layer is a whole number of wavelengths, and cancel when it is a half-integer. Press **Quarter wave** and then **$n_1 = \sqrt{n_2}$**: the reflection vanishes. With any other layer index a quarter-wave layer cannot remove the reflection, because the two reflections are not equally strong. Make the layer index larger than the substrate's: now the second reflection changes sign, and a quarter-wave layer makes the reflection stronger, as in the high-reflection coatings of laser mirrors. The layers are drawn a few wavelengths thick so that the waves in them are easy to see; real coatings are a quarter wave thick, about 0.1&nbsp;μm.
+
+## Brewster's angle and total internal reflection
+
+For p polarization, the reflection vanishes at Brewster's angle, $\tan\theta_\mathrm{B} = n$ (Optics f2f, Section 2.10). Going the other way, from glass into air, the law of refraction has no solution beyond the critical angle, $\sin\theta_\mathrm{c} = 1/n$: there is no transmitted ray, and all the light is reflected.
 
 <iframe src="fresnel.html" title="Rays from a point source reflecting and refracting at a glass surface, drawn as bright as the share of the power they carry, for s and p polarization" style="width:100%; height:900px; border:0"></iframe>
 

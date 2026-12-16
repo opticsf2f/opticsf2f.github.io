@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thin films and anti-reflection coatings</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+  .side{flex:0 0 260px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Thin films and anti-reflection coatings</h1>
+    <span class="sub">Light meets a glass surface coated with a thin layer. Each surface reflects a little. The two reflected waves add, and if they arrive out of step they cancel: an anti-reflection coating.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Four panels: the incident wave, the reflection and transmission at the first surface, at the second surface, and the total reflected wave"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="n1"><span>layer index <i>n</i><sub>1</sub></span><span class="val" id="n1v"></span></label>
+        <input id="n1" type="range" min="1" max="1.8" step="0.01" value="1.4">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="ll"><span>layer thickness <i>&ell;</i></span><span class="val" id="llv"></span></label>
+        <input id="ll" type="range" min="0" max="3" step="0.005" value="2">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="n2"><span>substrate index <i>n</i><sub>2</sub></span><span class="val" id="n2v"></span></label>
+        <input id="n2" type="range" min="1.3" max="2.4" step="0.01" value="1.7">
+      </div>
+      <div class="btns">
+        <button id="qw">Quarter wave</button>
+        <button id="ideal"><i>n</i><sub>1</sub> = &radic;<i>n</i><sub>2</sub></button>
+        <button id="play">Play</button>
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="ctl"><canvas id="pl" aria-label="Reflectivity against layer thickness"></canvas></div>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; Air (<i>n</i><sub>0</sub> = 1) on the left; the layer and the substrate are shaded. Light arrives at normal incidence; the beam is drawn with a finite height only to make it easy to see.<br>
+        The reflected waves are weak, so they are drawn larger: &times;3 in the middle panels and &times;10 in the last. The panels follow one round trip in the layer; the last panel adds the two reflected waves. The readout also gives the exact reflectivity, with all the further round trips in the layer included (Optics f2f, eqn (3.41)).<br>
+        <b>Plot:</b> the reflectivity against the layer thickness, computed exactly (cyan); the white dashed line is the uncoated surface. The dot marks the thickness shown.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), pl = $('pl'), pctx = pl.getContext('2d');
+  const n1s = $('n1'), lls = $('ll'), n2s = $('n2'), play = $('play');
+  const N0 = 1, ZW = 12, Z1 = 3.5, YH = 10, BS = 6;           // window 12 lambda long, the layer starts at z = 3.5
+  const NZp = 480, NYp = 60, ASPP = 4;                         // pixels of each panel's image, and its shape
+  const off = document.createElement('canvas'); off.width = NZp; off.height = NYp;
+  const octx = off.getContext('2d'), img = octx.createImageData(NZp, NYp);
+  let W = 720, PH = 180, GAP = 8, tau = 0, playing = false, last = 0, PW = 300, PHp = 150;
+  const TAU = 2 * Math.PI;
+  // complex helpers: [re, im]
+  const cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]], cx = p => [Math.cos(p), Math.sin(p)], cs = (k, a) => [k * a[0], k * a[1]];
+  const ca = (a, b) => [a[0] + b[0], a[1] + b[1]], cd = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  const r_ = (a, b) => (a - b) / (a + b), t_ = (a, b) => 2 * a / (a + b);
+
+  function waves(){
+    const n1 = +n1s.value, n2 = +n2s.value, l = +lls.value, Z2 = Z1 + l, d = TAU * n1 * l;     // d: phase across the layer
+    const r01 = r_(N0, n1), t01 = t_(N0, n1), r12 = r_(n1, n2), t12 = t_(n1, n2), t10 = t_(n1, N0), r10 = r_(n1, N0);
+    // each wave: amplitude (complex, at its reference plane), index, direction, reference plane, region
+    const air = z => z < Z1, lay = z => z >= Z1 && z < Z2, sub = z => z >= Z2;
+    const W_ = (A, n, dir, z0, reg) => ({ A, n, dir, z0, reg });
+    const Ei = W_([1, 0], N0, 1, Z1, air);
+    const Er1 = W_([r01, 0], N0, -1, Z1, air), Et1 = W_([t01, 0], n1, 1, Z1, lay);
+    const Er2 = W_(cs(t01 * r12, cx(d)), n1, -1, Z2, lay), Et2 = W_(cs(t01 * t12, cx(d)), n2, 1, Z2, sub);
+    const Er2t = W_(cs(t01 * r12 * t10, cx(2 * d)), N0, -1, Z1, air);
+    const two = ca([r01, 0], Er2t.A);
+    const e2 = cx(2 * d), exact = cd(ca([r01, 0], cs(r12, e2)), ca([1, 0], cs(-r10 * r12, e2)));   // eqn (3.41)
+    return { n1, n2, l, Z2, panels: [
+      { waves: [[Ei, 1]], label: [['E', 'i'], ' incident'] },
+      { waves: [[Er1, 3], [Et1, 1]], label: [['E', 'r1'], ' ×3 reflected and ', ['E', 't1'], ' transmitted at the first surface'] },
+      { waves: [[Er2, 3], [Et2, 1], [Er2t, 3]], label: [['E', 'r2'], ' ×3 reflected at the second surface, back into the air, and ', ['E', 't2'], ' transmitted'] },
+      { waves: [[Er1, 10], [Er2t, 10]], label: [['E', 'r1'], ' + ', ['E', 'r2'], ' ×10: the total reflected wave'] }],
+      two, exact, R0: r_(N0, n2) ** 2, r01, r12, t01, t10, r10 };
+  }
+  const field = (w, z) => { const p = w.dir * TAU * w.n * (z - w.z0); return cm(w.A, cx(p)); };
+
+  function draw(){
+    const S = waves();
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 4 * PH + 3 * GAP);
+    const X = z => z / ZW * W, fs = Math.max(11, W * .019), c = Math.cos(tau), s = Math.sin(tau);
+    const prof = Float64Array.from({ length: NYp }, (_, r) => { const y = YH - (r + .5) / NYp * 2 * YH; return Math.exp(-y * y / (BS * BS)); });
+    S.panels.forEach((P, k) => {
+      const y0 = k * (PH + GAP), d = img.data;
+      for (let j = 0; j < NZp; j++) {
+        const z = (j + .5) / NZp * ZW; let re = 0, im = 0;
+        for (const [w, g] of P.waves) if (w.reg(z)) { const f = field(w, z); re += g * f[0]; im += g * f[1]; }
+        const v0 = re * c + im * s;                                     // Re[E exp(-i omega t)]
+        for (let r = 0; r < NYp; r++) {
+          const v = Math.tanh(1.2 * v0 * prof[r]), p = 4 * (r * NZp + j);
+          d[p] = v > 0 ? 255 * v : 0; d[p + 1] = 0; d[p + 2] = v < 0 ? -255 * v : 0; d[p + 3] = 255;
+        }
+      }
+      octx.putImageData(img, 0, 0);
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, y0, W, PH);
+      // the layer and the substrate
+      ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(X(Z1), y0, X(S.Z2) - X(Z1), PH);
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(X(S.Z2), y0, W - X(S.Z2), PH);
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(Z1), y0); ctx.lineTo(X(Z1), y0 + PH); ctx.moveTo(X(S.Z2), y0); ctx.lineTo(X(S.Z2), y0 + PH); ctx.stroke();
+      // the label, with subscripts
+      let x = 8; const yl = y0 + fs + 6;
+      const bw = P.label.reduce((a, q) => { if (typeof q === 'string') { ctx.font = `${fs}px system-ui,sans-serif`; return a + ctx.measureText(q).width; } ctx.font = `italic ${fs}px "STIX Two Text",serif`; const w1 = ctx.measureText(q[0]).width; ctx.font = `${fs * .7}px system-ui,sans-serif`; return a + w1 + ctx.measureText(q[1]).width + 2; }, 0);
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(4, y0 + 3, bw + 10, fs + 9);
+      ctx.fillStyle = '#fff';
+      for (const q of P.label) {
+        if (typeof q === 'string') { ctx.font = `${fs}px system-ui,sans-serif`; ctx.fillText(q, x, yl); x += ctx.measureText(q).width; }
+        else { ctx.font = `italic ${fs}px "STIX Two Text",serif`; ctx.fillText(q[0], x, yl); x += ctx.measureText(q[0]).width; ctx.font = `${fs * .7}px system-ui,sans-serif`; ctx.fillText(q[1], x, yl + fs * .25); x += ctx.measureText(q[1]).width + 2; }
+      }
+      if (k === 0) {                                      // the media, on the first panel
+        ctx.font = `italic ${fs}px "STIX Two Text",serif`; ctx.textAlign = 'center';
+        const lab = (t, sub, zc) => { ctx.fillText(t, X(zc) - fs * .15, y0 + PH - 8); ctx.font = `${fs * .7}px system-ui,sans-serif`; ctx.fillText(sub, X(zc) + fs * .3, y0 + PH - 5); ctx.font = `italic ${fs}px "STIX Two Text",serif`; };
+        lab('n', '0', Z1 / 2); if (S.l > .3) lab('n', '1', Z1 + S.l / 2); lab('n', '2', (S.Z2 + ZW) / 2);
+        ctx.textAlign = 'left';
+      }
+    });
+    plot(S); readouts(S);
+  }
+
+  function Rof(n1, n2, l, exact){
+    const d = TAU * n1 * l, r01 = r_(N0, n1), r12 = r_(n1, n2), r10 = -r01, t01 = t_(N0, n1), t10 = t_(n1, N0), e2 = cx(2 * d);
+    const r = exact ? cd(ca([r01, 0], cs(r12, e2)), ca([1, 0], cs(-r10 * r12, e2))) : ca([r01, 0], cs(t01 * t10 * r12, e2));
+    return r[0] * r[0] + r[1] * r[1];
+  }
+  function plot(S){
+    const c = pctx, m = { l: 40, r: 14, t: 10, b: 30 }, w = PW - m.l - m.r, h = PH_() - m.t - m.b;
+    let Rm = Math.max(.02, S.R0 * 1.6); for (let i = 0; i <= 300; i++) Rm = Math.max(Rm, Rof(S.n1, S.n2, 3 * i / 300, true) * 1.1);
+    const X = l => m.l + l / 3 * w, Y = R => m.t + (1 - R / Rm) * h;
+    c.fillStyle = '#000'; c.fillRect(0, 0, PW, PH_());
+    c.strokeStyle = '#888'; c.lineWidth = 1; c.strokeRect(m.l, m.t, w, h);
+    c.fillStyle = '#ddd'; c.font = '11px system-ui,sans-serif'; c.textAlign = 'center';
+    for (const v of [0, 1, 2, 3]) c.fillText(v + 'λ', X(v), m.t + h + 13);
+    c.fillText('layer thickness ℓ', m.l + w / 2, m.t + h + 26);
+    c.textAlign = 'right'; c.fillText('0', m.l - 4, Y(0) + 4); c.fillText((100 * Rm).toFixed(0) + '%', m.l - 4, Y(Rm) + 8);
+    c.strokeStyle = 'rgba(255,255,255,.6)'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(m.l, Y(S.R0)); c.lineTo(m.l + w, Y(S.R0)); c.stroke();
+    c.setLineDash([]); c.strokeStyle = '#00FFFF'; c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i <= 600; i++) { const l = 3 * i / 600, R = Rof(S.n1, S.n2, l, true); i ? c.lineTo(X(l), Y(R)) : c.moveTo(X(l), Y(R)); } c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(X(S.l), Y(Rof(S.n1, S.n2, S.l, true)), 4, 0, TAU); c.fill();
+  }
+  const PH_ = () => PHp;
+
+  function readouts(S){
+    $('n1v').textContent = S.n1.toFixed(2); $('n2v').textContent = S.n2.toFixed(2);
+    $('llv').innerHTML = S.l.toFixed(3) + '&thinsp;<i>&lambda;</i> &nbsp;(<i>n</i><sub>1</sub><i>&ell;</i> = ' + (S.n1 * S.l).toFixed(3) + '&thinsp;<i>&lambda;</i>)';
+    const R2 = S.two[0] ** 2 + S.two[1] ** 2, Rx = S.exact[0] ** 2 + S.exact[1] ** 2;
+    $('ro').innerHTML = `uncoated surface: <i>R</i> = ${(100 * S.R0).toFixed(2)}%<br>` +
+      `coated, two reflected waves: <i>R</i> = ${(100 * R2).toFixed(2)}%<br>` +
+      `coated, exact (all round trips): <i>R</i> = ${(100 * Rx).toFixed(2)}%<br>` +
+      `ideal layer index &radic;(<i>n</i><sub>0</sub><i>n</i><sub>2</sub>) = ${Math.sqrt(N0 * S.n2).toFixed(3)}`;
+  }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau += Math.min(.1, (ts - last) / 1000) * TAU * .5;
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  // quarter wave: the nearest thickness with n1 l an odd number of quarter wavelengths
+  $('qw').addEventListener('click', () => { const n1 = +n1s.value, m = Math.max(0, Math.round((4 * n1 * +lls.value - 1) / 2)); let l = (2 * m + 1) / (4 * n1); if (l > 3) l = (2 * (m - 1) + 1) / (4 * n1); lls.value = l; draw(); });
+  $('ideal').addEventListener('click', () => { n1s.value = Math.sqrt(N0 * +n2s.value).toFixed(2); draw(); });
+  [n1s, lls, n2s].forEach(e => e.addEventListener('input', draw));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(280, Math.min(w, 900)); PH = Math.round(W / ASPP); GAP = Math.max(4, Math.round(W * .008));
+    if (window.innerWidth > 620 && 4 * PH + 3 * GAP > h) { PH = Math.max(60, Math.round((h - 3 * GAP) / 4)); W = Math.round(PH * ASPP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1, H = 4 * PH + 3 * GAP;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    PW = Math.min(420, pl.parentElement.clientWidth - 4 || 300); PHp = Math.round(PW * .5);
+    pl.style.width = PW + 'px'; pl.style.height = PHp + 'px'; pl.width = Math.round(PW * dpr); pl.height = Math.round(PHp * dpr);
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>
