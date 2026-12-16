@@ -296,21 +296,23 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     else { for (let m = 1; ; m++) { const r = (2 * Math.PI * m + tau) / K; if (r > -g.src * 1.2) break; arc(g.src, r); } }
     ctx.stroke(); ctx.restore();
     // after z = 0
-    ctx.save(); ctx.beginPath();
-    if (g.img === null) ctx.rect(X(0), Y(A), X(Z0 + ZL) - X(0), Y(-A) - Y(A));
-    else { const zf = g.img, ze = Z0 + ZL, e = A * (ze - zf) / zf;
-      ctx.moveTo(X(0), Y(A)); ctx.lineTo(X(zf), Y(0)); ctx.lineTo(X(0), Y(-A)); ctx.closePath();
-      ctx.moveTo(X(zf), Y(0)); ctx.lineTo(X(ze), Y(e)); ctx.lineTo(X(ze), Y(-e)); ctx.closePath(); }
-    ctx.clip(); ctx.beginPath();
     const c0 = Cph - tau;
-    if (g.img === null) { for (let m = -40; m <= 400; m++) { const z = (2 * Math.PI * m - c0) / K; if (z < 0) continue; if (z > Z0 + ZL) break; ctx.moveTo(X(z), Y(A)); ctx.lineTo(X(z), Y(-A)); } }
-    else {
-      for (let m = -400; m <= 400; m++) {
-        const r1 = -(2 * Math.PI * m - c0) / K; if (r1 > 0 && r1 < g.img * 1.3) arc(g.img, r1);       // before the focus: -k r + C = 2 pi m
-        const r2 = (2 * Math.PI * m - c0 + Math.PI / 2) / K; if (r2 > 0 && r2 < ZL) arc(g.img, r2);   // after it: k r - pi/2 + C = 2 pi m
-      }
+    if (g.img === null) {
+      ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(A), X(Z0 + ZL) - X(0), Y(-A) - Y(A)); ctx.clip(); ctx.beginPath();
+      for (let m = -40; m <= 400; m++) { const z = (2 * Math.PI * m - c0) / K; if (z < 0) continue; if (z > Z0 + ZL) break; ctx.moveTo(X(z), Y(A)); ctx.lineTo(X(z), Y(-A)); }
+      ctx.stroke(); ctx.restore();
+    } else {
+      const zf = g.img, ze = Z0 + ZL, e = A * (ze - zf) / zf;
+      // converging fronts, only in the cone between the lens and the focus
+      ctx.save(); ctx.beginPath(); ctx.moveTo(X(0), Y(A)); ctx.lineTo(X(zf), Y(0)); ctx.lineTo(X(0), Y(-A)); ctx.closePath(); ctx.clip(); ctx.beginPath();
+      for (let m = -400; m <= 400; m++) { const r1 = -(2 * Math.PI * m - c0) / K; if (r1 > 0 && r1 < zf * 1.3) arc(zf, r1); }   // -k r + C = 2 pi m
+      ctx.stroke(); ctx.restore();
+      // diverging fronts, only in the cone beyond the focus
+      ctx.save(); ctx.beginPath(); ctx.moveTo(X(zf), Y(0)); ctx.lineTo(X(ze), Y(e)); ctx.lineTo(X(ze), Y(-e)); ctx.closePath(); ctx.clip(); ctx.beginPath();
+      for (let m = -400; m <= 400; m++) { const r2 = (2 * Math.PI * m - c0 + Math.PI / 2) / K; if (r2 > 0 && r2 < ZL) arc(zf, r2); }   // k r - pi/2 + C = 2 pi m
+      ctx.stroke(); ctx.restore();
     }
-    ctx.stroke(); ctx.restore(); ctx.restore();
+    ctx.restore();
   }
   function arc(zc, r){ const sx = W / VZL, sy = H / (2 * VXH); ctx.moveTo(X(zc) + r * sx, Y(0)); ctx.ellipse(X(zc), Y(0), r * sx, r * sy, 0, 0, 2 * Math.PI); }
 
