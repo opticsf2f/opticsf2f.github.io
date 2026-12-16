@@ -18,6 +18,21 @@ $$
 
 **Try:** press **θ<sub>i</sub> = 0** and raise $n$: the wave goes straight on, but its crests close up to $\lambda/n$. Then tilt the incoming wave. The cyan curve, the field along the boundary, is the same on both sides, so the crests meet at the boundary and the wave inside must turn towards the normal. Compare water, glass and diamond: the larger $n$, the more the wave turns.
 
+## Reflection at a surface: Fresnel coefficients and Brewster's angle
+
+At a surface, part of the light is reflected. Conservation of energy, and continuity of the field along the surface, give the share of the field that is reflected (Optics f2f, Section 2.9). It depends on the polarization: s (or $\perp$) when the field is perpendicular to the plane of incidence, p (or $\parallel$) when it lies in that plane. For light going from air into a medium of index $n$ (eqns (2.26) and (2.30)),
+
+$$
+\frac{E^\perp_\mathrm{r}}{E^\perp_\mathrm{i}} = \frac{\cos\theta_\mathrm{i}-n\cos\theta_\mathrm{t}}{\cos\theta_\mathrm{i}+n\cos\theta_\mathrm{t}}\,,\qquad
+\frac{E^\parallel_\mathrm{r}}{E^\parallel_\mathrm{i}} = \frac{-n\cos\theta_\mathrm{i}+\cos\theta_\mathrm{t}}{n\cos\theta_\mathrm{i}+\cos\theta_\mathrm{t}}\,.
+$$
+
+The reflectivity is the square, $R = |E_\mathrm{r}/E_\mathrm{i}|^2$: about 4% for glass at normal incidence (eqn (2.32)). For p polarization, the reflection vanishes at Brewster's angle, $\tan\theta_\mathrm{B} = n$ (Section 2.10). Going the other way, from glass into air, the law of refraction has no solution beyond the critical angle, $\sin\theta_\mathrm{c} = 1/n$: there is no transmitted ray, and all the light is reflected.
+
+<iframe src="fresnel.html" title="Rays from a point source reflecting and refracting at a glass surface, drawn as bright as the share of the power they carry, for s and p polarization" style="width:100%; height:900px; border:0"></iframe>
+
+**Try:** with the source in glass, find the critical angle: beyond it, the rays no longer get out and the reflected rays are at full brightness. Switch to **p polarization** and look along the Brewster line: the reflected rays there disappear. Move the source into air: the reflections are weak, but for p polarization they still vanish at Brewster's angle, now $\tan\theta_\mathrm{B} = n$. Press **Play** to sweep the refractive index.
+
 ## Ideal and real lenses
 
 An ideal thin lens multiplies the field by a phase that depends quadratically on the distance $\rho$ from the axis (Optics f2f, eqn (2.48)):

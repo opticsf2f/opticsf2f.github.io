@@ -38,7 +38,8 @@
   .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
   .key{font-size:.85rem;color:var(--muted);line-height:1.35}
   .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
-  @media (max-width:620px){ .wrap{flex-direction:column} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
   html.embedded main > header{display:none}
   html.embedded main{padding:4px 8px}
   html.short .key{display:none}
