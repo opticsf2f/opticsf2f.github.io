@@ -1,5 +1,23 @@
 # One wave: plane or curved
 
+## Refractive index: a plane wave in a medium
+
+Inside a medium of refractive index $n$, the magnitude of the wave vector $k$ is replaced by $nk$ (Optics f2f, Section 2.6, eqns (2.17) and (2.18)):
+
+$$
+\mathcal{E} = E_0\,\mathrm{e}^{\mathrm{i}n\mathbf{k}\cdot\mathbf{r}}\,,
+$$
+
+so the crests inside the medium are a distance $\lambda/n$ apart. When a plane wave crosses into a medium, the phase must be continuous across the boundary (Section 2.7 and Fig. 2.7). Along the boundary, the crests on the two sides must match: their spacing there is $\lambda/\sin\theta_\mathrm{i}$ outside and $\lambda/(n\sin\theta_\mathrm{t})$ inside, which gives the law of refraction,
+
+$$
+\sin\theta_\mathrm{i} = n\sin\theta_\mathrm{t}\,.
+$$
+
+<iframe src="refraction.html" title="A plane wave in air entering a medium of refractive index n: the crests close up and the wave turns towards the normal" style="width:100%; height:700px; border:0"></iframe>
+
+**Try:** press **θ<sub>i</sub> = 0** and raise $n$: the wave goes straight on, but its crests close up to $\lambda/n$. Then tilt the incoming wave. The cyan curve, the field along the boundary, is the same on both sides, so the crests meet at the boundary and the wave inside must turn towards the normal. Compare water, glass and diamond: the larger $n$, the more the wave turns.
+
 ## Ideal and real lenses
 
 An ideal thin lens multiplies the field by a phase that depends quadratically on the distance $\rho$ from the axis (Optics f2f, eqn (2.48)):

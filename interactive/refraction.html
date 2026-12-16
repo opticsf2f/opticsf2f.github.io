@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Refraction: a plane wave entering a medium</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Refraction: a plane wave entering a medium</h1>
+    <span class="sub">Inside a medium of refractive index <i>n</i> the wave vector becomes <i>nk</i>: the crests close up to <i>&lambda;</i>/<i>n</i>. They must still match the crests outside along the boundary, so the wave turns.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="A plane wave in air meeting the flat boundary of a medium of refractive index n, with its crests and the refracted wave"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="nn"><span>refractive index <i>n</i></span><span class="val" id="nnv"></span></label>
+        <input id="nn" type="range" min="1" max="2.5" step="0.01" value="1.5">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="ti"><span>angle of incidence <i>&theta;</i><sub>i</sub></span><span class="val" id="tiv"></span></label>
+        <input id="ti" type="range" min="0" max="80" step="1" value="30">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button id="head">&theta;<sub>i</sub> = 0</button>
+        <button id="water">Water</button>
+        <button id="glass">Glass</button>
+        <button id="diam">Diamond</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="map" checked> Colour map of Re&thinsp;<span class="m">&#x2130;</span></label>
+      <label class="tg"><input type="checkbox" id="fb" checked> Field along the boundary <span style="color:#00869E">(cyan)</span></label>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0<br>
+        White lines: wave crests. The medium (<i>z</i> &gt; 0) is lightly shaded. <b style="color:#9A7A00">Yellow arrows:</b> one wavelength along the direction of travel, <i>&lambda;</i> outside and <i>&lambda;</i>/<i>n</i> inside.<br>
+        <b style="color:#00869E">Cyan:</b> Re[&#x2130;] along the boundary (<i>z</i> = 0), plotted sideways. It is the same on both sides: the phase is continuous across the boundary, which gives sin&thinsp;<i>&theta;</i><sub>i</sub> = <i>n</i>&thinsp;sin&thinsp;<i>&theta;</i><sub>t</sub>. Reflection is left out. Compare Optics f2f, Fig. 2.7.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const nn = $('nn'), ti = $('ti'), play = $('play'), mapB = $('map'), fbB = $('fb');
+  const INK = '#fff', CREST = 'rgba(255,255,255,.55)', CYAN = '#00FFFF', YELLOW = '#FFE000';
+  const XH = 2, ZH = 3, ASP = ZH / XH;          // the picture: x from -2 to 2, z from -3 to 3, in wavelengths in air
+  const NZ = 270, NXp = 180;
+  const off = document.createElement('canvas'); off.width = NZ; off.height = NXp;
+  const octx = off.getContext('2d'), img = octx.createImageData(NZ, NXp);
+  let W = 600, H = 400, tau = 0, playing = false, last = 0;
+  const deg = v => v * Math.PI / 180;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+
+  function params(){
+    const n = +nn.value, a = deg(+ti.value), b = Math.asin(Math.sin(a) / n);
+    return { n, a, b };
+  }
+  // phase of the wave at (x, z): k(x sin a + z cos a) outside, nk(x sin b + z cos b) inside, in units of 2 pi
+  const phase = (x, z, P) => z < 0 ? x * Math.sin(P.a) + z * Math.cos(P.a) : P.n * (x * Math.sin(P.b) + z * Math.cos(P.b));
+
+  function arrow(x0, y0, x1, y1, col, lw, hd){
+    const a = Math.atan2(y1 - y0, x1 - x0);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - hd * .7 * Math.cos(a), y1 - hd * .7 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - hd * Math.cos(a - .38), y1 - hd * Math.sin(a - .38));
+    ctx.lineTo(x1 - hd * Math.cos(a + .38), y1 - hd * Math.sin(a + .38)); ctx.closePath(); ctx.fill();
+  }
+
+  function draw(){
+    const P = params(), s = W / (2 * ZH), X = z => W / 2 + z * s, Y = x => H / 2 - x * s, ph0 = tau / (2 * Math.PI);
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (mapB.checked) {
+      const d = img.data;
+      for (let j = 0; j < NXp; j++) {
+        const x = XH - (j + .5) / NXp * 2 * XH;
+        for (let i = 0; i < NZ; i++) {
+          const z = -ZH + (i + .5) / NZ * 2 * ZH, v = Math.cos(2 * Math.PI * (phase(x, z, P) - ph0)), k = 4 * (j * NZ + i), a = Math.abs(v);
+          d[k] = v > 0 ? 255 * a : 0; d[k + 1] = 0; d[k + 2] = v < 0 ? 255 * a : 0; d[k + 3] = 255;
+        }
+      }
+      octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H);
+    }
+    // the medium: a light grey wash, and its boundary
+    ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(X(0), 0, W - X(0), H);
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(0), 0); ctx.lineTo(X(0), H); ctx.stroke();
+    // crests: phase - ph0 = m, as straight lines in each region
+    ctx.strokeStyle = CREST; ctx.lineWidth = 1.4;
+    for (const [lo, hi, t, kk] of [[-ZH, 0, P.a, 1], [0, ZH, P.b, P.n]]) {
+      ctx.save(); ctx.beginPath(); ctx.rect(X(lo), 0, X(hi) - X(lo), H); ctx.clip(); ctx.beginPath();
+      const st = Math.sin(t), ct = Math.cos(t);
+      for (let m = -40; m <= 40; m++) {
+        const D = (m + ph0 - Math.floor(ph0)) / kk;     // distance from the origin along the direction of travel
+        const pz = D * ct, px = D * st;
+        ctx.moveTo(X(pz - 6 * st), Y(px + 6 * ct)); ctx.lineTo(X(pz + 6 * st), Y(px - 6 * ct));
+      }
+      ctx.stroke(); ctx.restore();
+    }
+    // the normal, and the ray through the origin
+    const fs = Math.max(13, W * .028);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(X(-1.6), Y(0)); ctx.lineTo(X(1.6), Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.moveTo(X(-4 * Math.cos(P.a)), Y(-4 * Math.sin(P.a))); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(4 * Math.cos(P.b)), Y(4 * Math.sin(P.b))); ctx.stroke();
+    // angles
+    ctx.lineWidth = 1.3; ctx.font = serif(fs);
+    const arcA = (r, a0, a1, lab, side) => {
+      if (Math.abs(a1 - a0) < deg(4)) return;
+      ctx.beginPath(); ctx.arc(X(0), Y(0), r * s, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+      const m = (a0 + a1) / 2, rl = (r + .28) * s;
+      ctx.fillStyle = INK; ctx.textAlign = 'center';
+      const x = X(0) + rl * Math.cos(m), y = Y(0) + rl * Math.sin(m) + fs * .35;
+      ctx.fillText('θ', x - fs * .12, y); ctx.font = serif(fs * .65, ''); ctx.fillText(lab, x + fs * .32, y + fs * .22); ctx.font = serif(fs);
+    };
+    ctx.strokeStyle = INK;
+    arcA(.75, Math.PI - P.a, Math.PI, 'i');          // canvas angles: the incident ray comes from lower left
+    arcA(.95, 0, -P.b, 't');
+    // one wavelength along each ray, from crest to crest
+    for (const [kk, t, sMin, lab] of [[1, P.a, -2.9, 'λ'], [P.n, P.b, 1.0, 'λ/n']]) {
+      const f = ph0 - Math.floor(ph0);
+      let D = (Math.ceil(sMin * kk - f) + f) / kk;     // the first crest beyond sMin
+      const D2 = D + 1 / kk, c = Math.cos(t), sn = Math.sin(t);
+      const off2 = .22;                                  // to one side of the ray
+      const ox = c * off2, oz = -sn * off2;
+      arrow(X(D * c + oz), Y(D * sn + ox), X(D2 * c + oz), Y(D2 * sn + ox), YELLOW, 3.2, 11);
+      const mz = (D + D2) / 2 * c + 2.6 * oz, mx = (D + D2) / 2 * sn + 2.6 * ox;
+      ctx.fillStyle = YELLOW; ctx.textAlign = 'center'; ctx.font = serif(fs * 1.05);
+      ctx.fillText(lab, X(mz), Y(mx) + fs * .35);
+    }
+    // the field along the boundary, sideways: the same on both sides
+    if (fbB.checked) {
+      const A = .32; ctx.strokeStyle = CYAN; ctx.lineWidth = 2.6; ctx.beginPath();
+      for (let j = 0; j <= 400; j++) {
+        const x = -XH + j / 400 * 2 * XH, v = Math.cos(2 * Math.PI * (x * Math.sin(P.a) - ph0));
+        j ? ctx.lineTo(X(A * v), Y(x)) : ctx.moveTo(X(A * v), Y(x));
+      }
+      ctx.stroke();
+    }
+    // labels
+    ctx.fillStyle = INK; ctx.font = serif(fs, ''); ctx.textAlign = 'left';
+    ctx.fillText('air', 10, fs + 6);
+    ctx.textAlign = 'right'; ctx.fillText('medium, ', W - 10 - ctx.measureText(`= ${P.n.toFixed(2)}`).width - fs * .7, fs + 6);
+    ctx.font = serif(fs); ctx.fillText('n', W - 10 - ctx.measureText(` = ${P.n.toFixed(2)}`).width, fs + 6);
+    ctx.font = serif(fs, ''); ctx.fillText(` = ${P.n.toFixed(2)}`, W - 10, fs + 6);
+    ctx.font = serif(fs); ctx.textAlign = 'right'; ctx.fillText('z', W - 10, Y(0) - 8);
+    ctx.textAlign = 'left'; ctx.fillText('x', X(0) + 8, fs + 6);
+    readouts(P);
+  }
+
+  function readouts(P){
+    $('nnv').textContent = P.n.toFixed(2);
+    $('tiv').textContent = (+ti.value) + '°';
+    $('ro').innerHTML = `refracted angle <i>&theta;</i><sub>t</sub> = ${(P.b * 180 / Math.PI).toFixed(1)}°<br>` +
+      `wavelength inside <i>&lambda;</i>/<i>n</i> = ${(1 / P.n).toFixed(2)}&thinsp;<i>&lambda;</i>` +
+      (P.a > deg(.5) ? `<br>crest spacing along the boundary <i>&lambda;</i>/sin&thinsp;<i>&theta;</i><sub>i</sub> = ${(1 / Math.sin(P.a)).toFixed(2)}&thinsp;<i>&lambda;</i>, the same on both sides` : '');
+  }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau += Math.min(.1, (ts - last) / 1000) * 2 * Math.PI * .5;   // half a period a second
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  const setN = v => { nn.value = v; draw(); };
+  $('water').addEventListener('click', () => setN(1.33));
+  $('glass').addEventListener('click', () => setN(1.5));
+  $('diam').addEventListener('click', () => setN(2.42));
+  $('head').addEventListener('click', () => { ti.value = 0; draw(); });
+  [nn, ti].forEach(e => e.addEventListener('input', draw));
+  [mapB, fbB].forEach(e => e.addEventListener('change', draw));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(280, Math.min(w, 880)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(200, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>
