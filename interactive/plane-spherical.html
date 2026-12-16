@@ -70,7 +70,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       <label class="tg"><input type="checkbox" id="lines" checked> Field along and across the direction of travel</label>
       <label class="tg"><input type="checkbox" id="kvec" checked> Direction of travel, <b>k</b></label>
       <div class="key"><b>Drag the picture to turn it.</b><br>
-        <span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; Each patch is 5&lambda; by 5&lambda;.<br>
+        <span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; Each patch is 6&lambda; along the direction of travel by 9&lambda; across it.<br>
         <b style="color:#00869E">Cyan:</b> the field along the direction of travel: the phase varies in the same way for both. <b style="color:#9A7A00">Yellow:</b> the field across the front edge: uniform for the plane wave; for the spherical wave the phase changes, roughly quadratically, away from the axis.<br>
         The spherical wave's amplitude falls as 1/<i>r</i> (capped near the source). Move the source back: the wave fronts flatten and the spherical wave looks more and more like a plane wave. Compare Optics f2f, Figs. 2.1 and 2.2.</div>
     </div>
@@ -83,12 +83,12 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const cv = $('cv'), ctx = cv.getContext('2d');
   const rr = $('rr'), play = $('play'), linesB = $('lines'), kB = $('kvec');
   const INK = '#fff', PURPLE = '#D9A6F0', CYAN = '#00FFFF', YELLOW = '#FFE000';
-  const LZ = 5, LX = 5, N = 64, A = .5;
+  const LZ = 6, LX = 9, NZ = 72, NX = 108, A = .5;
   const VIEW0 = { az: -.55, el: .6 };
   let az = VIEW0.az, el = VIEW0.el, tau = 0, playing = false, last = 0, W = 800, H = 380, S = 40, ox = 0, oy = 0, order = null, OX = [0, 0];
   const SERIF = '"STIX Two Text","Times New Roman",Times,serif';
-  // source distance from the front edge: 2.5 (the centre of the patch) to 200 wavelengths, on a log scale
-  const Rsrc = () => 2.5 * Math.pow(80, +rr.value);
+  // source distance from the front edge: 3 (the centre of the patch) to 200 wavelengths, on a log scale
+  const Rsrc = () => 3 * Math.pow(200 / 3, +rr.value);
 
   function proj(z, x, h){
     z -= LZ / 2; x -= LX / 2;
@@ -98,7 +98,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   }
   function sortQuads(){
     const list = [];
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) list.push([proj((i + .5) / N * LZ, (j + .5) / N * LX, 0)[2], i, j]);
+    for (let j = 0; j < NX; j++) for (let i = 0; i < NZ; i++) list.push([proj((i + .5) / NZ * LZ, (j + .5) / NX * LX, 0)[2], i, j]);
     list.sort((a, b) => b[0] - a[0]); order = list;
   }
   function fit(){
@@ -127,12 +127,12 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
 
   function surface(f){
     const P = [], V = [];
-    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const z = i / N * LZ, x = j / N * LX, v = f(z, x); V.push(v); P.push(proj(z, x, A * v)); }
-    const L = [-.45, -.35, .82], ln = Math.hypot(...L), dd = LZ / N;
+    for (let j = 0; j <= NX; j++) for (let i = 0; i <= NZ; i++) { const z = i / NZ * LZ, x = j / NX * LX, v = f(z, x); V.push(v); P.push(proj(z, x, A * v)); }
+    const L = [-.45, -.35, .82], ln = Math.hypot(...L), dz0 = LZ / NZ, dx0 = LX / NX;
     for (const [, i, j] of order) {
-      const a = j * (N + 1) + i, b = a + 1, c = a + N + 2, d = a + N + 1;
+      const a = j * (NZ + 1) + i, b = a + 1, c = a + NZ + 2, d = a + NZ + 1;
       const v = (V[a] + V[b] + V[c] + V[d]) / 4;
-      const dz = A * (V[b] + V[c] - V[a] - V[d]) / (2 * dd), dx = A * (V[d] + V[c] - V[a] - V[b]) / (2 * dd);
+      const dz = A * (V[b] + V[c] - V[a] - V[d]) / (2 * dz0), dx = A * (V[d] + V[c] - V[a] - V[b]) / (2 * dx0);
       const nl = Math.hypot(dz, dx, 1), lam = Math.max(0, (-dz * L[0] - dx * L[1] + L[2]) / (nl * ln));
       const sh = .25 + .75 * lam, m = Math.min(1, Math.abs(v));
       const r = v > 0 ? 255 * (.3 + .7 * m) * sh : 30 * sh, bl = v < 0 ? 255 * (.3 + .7 * m) * sh : 30 * sh, g = 30 * sh;
