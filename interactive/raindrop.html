@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A raindrop and the rainbow</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none;cursor:grab}
+  .side{flex:0 0 260px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A raindrop and the rainbow</h1>
+    <span class="sub">Sunlight enters a raindrop, reflects once off the back and comes out again. Rays that enter at different heights leave at different angles, but none leaves at more than about 42&deg;, and many crowd in just below it: that bright edge is the rainbow.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Parallel rays of red, green and blue light entering a spherical raindrop, reflecting once inside and leaving, crowding near the rainbow angle"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="bb"><span>height of the highlighted ray <i>b</i>/<i>a</i></span><span class="val" id="bbv"></span></label>
+        <input id="bb" type="range" min="0" max="0.99" step="0.01" value="0.86">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="nr"><span>number of rays</span><span class="val" id="nrv"></span></label>
+        <input id="nr" type="range" min="10" max="200" step="2" value="100">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="dn"><span>dispersion <i>n</i><sub>B</sub> &minus; <i>n</i><sub>R</sub></span><span class="val" id="dnv"></span></label>
+        <input id="dn" type="range" min="0" max="0.06" step="0.001" value="0.009">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="ctl"><canvas id="pl" aria-label="Angle at which each ray leaves, against the height at which it enters"></canvas></div>
+      <div class="btns">
+        <button id="real" class="on">Water</button>
+        <button id="big">Exaggerated dispersion</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="other"> Other paths: reflection at the front, and straight through</label>
+      <div class="key">Rays enter the upper half of the drop (radius <i>a</i>) from the Sun on the left. Each colour has its own refractive index (water: <i>n</i> &asymp; 1.331 for red, 1.343 for blue). Brightness shows the power the ray still carries after its two refractions and one reflection (Fresnel coefficients, averaged over polarization); where many rays overlap, the light is brighter.<br>
+        <b>Plot:</b> the angle at which a ray leaves, measured from the direction straight back to the Sun's opposite point, against its height <i>b</i>/<i>a</i>. The curves are flat at their top, so a whole range of rays leaves close to the maximum angle. Blue has the larger index and its maximum is lower: red is on the outside of the bow.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d'), pl = $('pl'), pctx = pl.getContext('2d');
+  const bb = $('bb'), nr = $('nr'), dn = $('dn'), other = $('other');
+  const N0 = 1.336;                                  // the middle of the visible range, for water
+  const COL = [[255, 60, 40], [60, 255, 80], [70, 110, 255]];
+  // the picture, in units of the drop radius: z from -3.3 to 1.5, x from -2.3 to 1.25
+  const Z0 = -3.3, Z1 = 1.5, XT = 1.25, XB = -2.3, ASP = (Z1 - Z0) / (XT - XB);
+  let W = 720, H = 530, PW = 300, PH = 160;
+  const deg = v => v * Math.PI / 180, todeg = v => v * 180 / Math.PI;
+
+  const indices = () => { const D = +dn.value; return [N0 - D / 2, N0, N0 + D / 2]; };
+  function refract(d, N, r){           // N faces the incoming ray; r = n_in / n_out
+    const ci = -(d[0] * N[0] + d[1] * N[1]), k = 1 - r * r * (1 - ci * ci);
+    if (k < 0) return null;
+    const a = r * ci - Math.sqrt(k); return [r * d[0] + a * N[0], r * d[1] + a * N[1]];
+  }
+  // power reflectivity, averaged over s and p, for a ray meeting a surface at cos(incidence) ci, from index n1 to n2
+  function Ravg(ci, n1, n2){
+    const s2 = n1 / n2 * Math.sqrt(Math.max(0, 1 - ci * ci)); if (s2 >= 1) return 1;
+    const ct = Math.sqrt(1 - s2 * s2);
+    const rs = (n1 * ci - n2 * ct) / (n1 * ci + n2 * ct), rp = (n2 * ci - n1 * ct) / (n2 * ci + n1 * ct);
+    return (rs * rs + rp * rp) / 2;
+  }
+  const next = (P, d) => { const t = -2 * (P[0] * d[0] + P[1] * d[1]); return [P[0] + t * d[0], P[1] + t * d[1]]; };   // across the unit circle
+  // trace a ray entering at height b: points, the exit direction, and the weights of each path
+  function trace(b, n){
+    const P1 = [-Math.sqrt(1 - b * b), b], d0 = [1, 0];
+    const ci1 = -P1[0], R1 = Ravg(ci1, 1, n);
+    const d1 = refract(d0, P1, 1 / n);
+    const P2 = next(P1, d1), N2 = P2;                                   // outward normal at P2
+    const ci2 = d1[0] * N2[0] + d1[1] * N2[1], R2 = Ravg(ci2, n, 1);
+    const d2 = [d1[0] - 2 * ci2 * N2[0], d1[1] - 2 * ci2 * N2[1]];       // reflected inside
+    const P3 = next(P2, d2), ci3 = d2[0] * P3[0] + d2[1] * P3[1], R3 = Ravg(ci3, n, 1);
+    const d3 = refract(d2, [-P3[0], -P3[1]], n);
+    const dS = refract(d1, [-N2[0], -N2[1]], n);                        // straight through, out at P2
+    const dR = [d0[0] - 2 * (d0[0] * P1[0]) * P1[0], -2 * (d0[0] * P1[0]) * P1[1]];   // reflected at the front
+    return { P1, P2, P3, d3, dS, dR, w: (1 - R1) * R2 * (1 - R3), wS: (1 - R1) * (1 - R2), wR: R1,
+      ang: d3 ? todeg(Math.atan2(-d3[1], -d3[0])) : null };              // exit angle from the -z direction, downwards positive
+  }
+  // the rainbow angle: the largest exit angle, found on a fine grid
+  function bow(n){ let m = 0, bm = 0; for (let i = 1; i < 2000; i++) { const b = i / 2000, a = trace(b, n).ang; if (a > m) { m = a; bm = b; } } return [m, bm]; }
+
+  function draw(){
+    const ns = indices(), N = +nr.value, s = W / (Z1 - Z0), X = z => (z - Z0) * s, Y = x => (XT - x) * s, L = 8;
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // the drop
+    ctx.fillStyle = 'rgba(0,134,158,.22)'; ctx.beginPath(); ctx.arc(X(0), Y(0), s, 0, 2 * Math.PI); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.stroke();
+    // all the rays, each colour, added
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = Math.max(1, W / 700);
+    const seg = (A, B, c, a) => { ctx.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`; ctx.beginPath(); ctx.moveTo(X(A[0]), Y(A[1])); ctx.lineTo(X(B[0]), Y(B[1])); ctx.stroke(); };
+    for (let k = 0; k < N; k++) {
+      const b = (k + .5) / N;
+      ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.moveTo(0, Y(b)); ctx.lineTo(X(-Math.sqrt(1 - b * b)), Y(b)); ctx.stroke();
+      ns.forEach((n, c) => {
+        const t = trace(b, n), a = Math.min(1, 8 * t.w) * .6;      // the main path carries a few per cent of the power
+        seg(t.P1, t.P2, COL[c], .1); seg(t.P2, t.P3, COL[c], Math.min(.3, 2 * t.w + .03));
+        if (t.d3) seg(t.P3, [t.P3[0] + L * t.d3[0], t.P3[1] + L * t.d3[1]], COL[c], a);
+        if (other.checked) {
+          if (t.dS) seg(t.P2, [t.P2[0] + L * t.dS[0], t.P2[1] + L * t.dS[1]], COL[c], .35 * t.wS);
+          if (c === 1) seg(t.P1, [t.P1[0] + L * t.dR[0], t.P1[1] + L * t.dR[1]], [255, 255, 255], Math.min(1, 4 * t.wR) * .5);
+        }
+      });
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    // the rainbow angles: dashed lines from the centre, measured from the direction back towards the Sun's opposite point
+    const fs = Math.max(12, W * .021);
+    // each from the point where that colour's rainbow ray leaves the drop
+    ns.forEach((n, c) => { if (c === 1) return; const [m, bm] = bow(n), a = deg(m), Q = trace(bm, n).P3;
+      ctx.strokeStyle = `rgba(${COL[c]},.95)`; ctx.setLineDash([6, 5]); ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(X(Q[0]), Y(Q[1])); ctx.lineTo(X(Q[0] - L * Math.cos(a)), Y(Q[1] - L * Math.sin(a))); ctx.stroke(); ctx.setLineDash([]); });
+    const [mG, bG] = bow(ns[1]), Q = trace(bG, ns[1]).P3;
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([3, 5]); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(X(Q[0]), Y(Q[1])); ctx.lineTo(X(Q[0] - 2.2), Y(Q[1])); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(X(Q[0]), Y(Q[1]), 1.3 * s, Math.PI, Math.PI - deg(mG), true); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = `${fs}px "STIX Two Text","Times New Roman",Times,serif`; ctx.textAlign = 'right';
+    const la = deg(mG / 2); ctx.fillText(`${mG.toFixed(1)}°`, X(Q[0] - 1.42 * Math.cos(la)) - 2, Y(Q[1] - 1.42 * Math.sin(la)) + fs * .35);
+    // the highlighted ray, for the middle colour
+    const b = +bb.value, t = trace(b, ns[1]);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.beginPath();
+    ctx.moveTo(0, Y(b)); ctx.lineTo(X(t.P1[0]), Y(t.P1[1])); ctx.lineTo(X(t.P2[0]), Y(t.P2[1])); ctx.lineTo(X(t.P3[0]), Y(t.P3[1]));
+    if (t.d3) ctx.lineTo(X(t.P3[0] + L * t.d3[0]), Y(t.P3[1] + L * t.d3[1]));
+    ctx.stroke();
+    ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText('sunlight →', 8, Y(1.12));
+    plot(ns, b);
+    readouts(ns, t);
+  }
+
+  function plot(ns, b){
+    const c = pctx, m = { l: 38, r: 14, t: 10, b: 30 }, w = PW - m.l - m.r, h = PH - m.t - m.b, A0 = 0, A1 = 50;
+    const X = v => m.l + v * w, Y = a => m.t + (1 - (a - A0) / (A1 - A0)) * h;
+    c.fillStyle = '#000'; c.fillRect(0, 0, PW, PH);
+    c.strokeStyle = '#888'; c.lineWidth = 1; c.strokeRect(m.l, m.t, w, h);
+    c.fillStyle = '#ddd'; c.font = '11px system-ui,sans-serif'; c.textAlign = 'center';
+    for (const v of [0, .5, 1]) c.fillText(v, X(v), m.t + h + 13);
+    c.fillText('height of the ray b/a', m.l + w / 2, m.t + h + 26);
+    c.textAlign = 'right'; for (const a of [0, 20, 40]) c.fillText(a + '°', m.l - 4, Y(a) + 4);
+    ns.forEach((n, k) => {
+      c.strokeStyle = `rgb(${COL[k]})`; c.lineWidth = 1.6; c.beginPath();
+      for (let i = 0; i <= 300; i++) { const v = i / 300 * .999, a = trace(v, n).ang; i ? c.lineTo(X(v), Y(a)) : c.moveTo(X(v), Y(a)); }
+      c.stroke();
+    });
+    c.strokeStyle = 'rgba(255,255,255,.7)'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(X(b), m.t); c.lineTo(X(b), m.t + h); c.stroke(); c.setLineDash([]);
+  }
+
+  function readouts(ns, t){
+    $('bbv').textContent = (+bb.value).toFixed(2); $('nrv').textContent = nr.value; $('dnv').textContent = (+dn.value).toFixed(3);
+    const [mR] = bow(ns[0]), [mB, bB] = bow(ns[2]), [, bG] = bow(ns[1]);
+    $('ro').innerHTML = `the highlighted ray leaves at ${t.ang.toFixed(1)}°<br>` +
+      `rainbow angle: red ${mR.toFixed(1)}°, blue ${mB.toFixed(1)}° (the bow is ${(mR - mB).toFixed(1)}° wide)<br>` +
+      `the rainbow ray enters at <i>b</i>/<i>a</i> = ${bG.toFixed(2)}`;
+    $('real').classList.toggle('on', Math.abs(+dn.value - .009) < 1e-6); $('big').classList.toggle('on', Math.abs(+dn.value - .04) < 1e-6);
+  }
+
+  $('real').addEventListener('click', () => { dn.value = .009; draw(); });
+  $('big').addEventListener('click', () => { dn.value = .04; draw(); });
+  [bb, nr, dn].forEach(e => e.addEventListener('input', draw));
+  other.addEventListener('change', draw);
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(280, Math.min(w, 900)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(200, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    PW = Math.min(420, pl.parentElement.clientWidth - 4 || 300); PH = Math.round(PW * .55);
+    pl.style.width = PW + 'px'; pl.style.height = PH + 'px'; pl.width = Math.round(PW * dpr); pl.height = Math.round(PH * dpr);
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout();
+})();
+</script>
+</body>
+</html>
