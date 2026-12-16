@@ -67,7 +67,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       <label class="tg"><input type="checkbox" id="ex" checked> Exact wave fronts (white)</label>
       <label class="tg"><input type="checkbox" id="pa" checked> Paraxial wave fronts <span style="color:#9A7A00">(yellow, dashed)</span></label>
       <label class="tg"><input type="checkbox" id="rg" checked> Region where the paraxial phase is within a quarter wave</label>
-      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; Distances in wavelengths.<br>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; Distances in wavelengths. The colours show the phase only: the 1/<i>r</i>&prime; fall in amplitude is left out.<br>
         Exact wave fronts are circles, <i>r</i>&prime; = const. Paraxial ones are parabolas, <i>z</i> + <i>&rho;</i><sup>2</sup>/2<i>z</i> = const (eqn (2.36)).<br>
         <b>Right:</b> the phase factor across the plane at <i>z</i> (the vertical line), after taking out e<sup>i<i>kz</i></sup>: exact, cos&thinsp;<i>k</i>(<i>r</i>&prime; &minus; <i>z</i>) <b style="color:#00869E">(cyan)</b>, and paraxial, cos&thinsp;(<i>k&rho;</i><sup>2</sup>/2<i>z</i>) <b style="color:#9A7A00">(yellow)</b>. Compare Optics f2f, Figs. 2.13 and 2.14.</div>
     </div>
@@ -93,14 +93,14 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   function draw(){
     const Wm = W * MAPF, s = Wm / ZL, X = z => (z - Z0) * s, Y = x => H / 2 - x * s, f = tau / TAU, z1 = +zp.value;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    // the field: (r0/r) cos 2pi(r - f), squashed with tanh; source at the origin
+    // the phase of the field, cos 2pi(r - f), as in the other figures (the 1/r fall in amplitude is left out); source at the origin
     const d = img.data;
     for (let j = 0; j < NXp; j++) {
       const x = XH - (j + .5) / NXp * 2 * XH;
       for (let i = 0; i < NZ; i++) {
         const z = Z0 + (i + .5) / NZ * ZL, r = Math.hypot(z, x), k = 4 * (j * NZ + i);
-        const v = Math.tanh(1.5 * Math.sqrt(4 / Math.max(r, .6)) * Math.cos(TAU * (r - f))) / Math.tanh(1.5), a = Math.abs(v);
-        d[k] = v > 0 ? 190 * a : 0; d[k + 1] = 0; d[k + 2] = v < 0 ? 190 * a : 0; d[k + 3] = 255;
+        const v = Math.cos(TAU * (r - f)), a = Math.abs(v);
+        d[k] = v > 0 ? 255 * a : 0; d[k + 1] = 0; d[k + 2] = v < 0 ? 255 * a : 0; d[k + 3] = 255;
       }
     }
     octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, Wm, H);

@@ -118,10 +118,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       for (let i = 0; i < NZ; i++) {
         const z = Z0 + (i + .5) / NZ * ZL, p = phase(z, x, P), k = 4 * (j * NZ + i);
         if (p === null) { d[k] = d[k + 1] = d[k + 2] = 0; d[k + 3] = 255; continue; }
-        let amp = 1;
-        if (z > P.t0 && Math.abs(x) <= AP) amp = Math.min(2.2, Math.sqrt(P.f / Math.max(Math.abs(P.zF - z), .6)));   // brighter towards the focus
-        const v = Math.tanh(1.4 * amp * Math.cos(TAU * (p - ph0))) / Math.tanh(1.4 * 2.2) * 1.6, a = Math.min(1, Math.abs(v));
-        d[k] = v > 0 ? 200 * a : 0; d[k + 1] = 0; d[k + 2] = v < 0 ? 200 * a : 0; d[k + 3] = 255;
+        const v = Math.cos(TAU * (p - ph0)), a = Math.abs(v);
+        d[k] = v > 0 ? 255 * a : 0; d[k + 1] = 0; d[k + 2] = v < 0 ? 255 * a : 0; d[k + 3] = 255;
       }
     }
     octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, Wm, H);
