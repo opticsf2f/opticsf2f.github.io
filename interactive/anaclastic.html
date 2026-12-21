@@ -87,7 +87,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const ER = [new Float32Array(NZ * NRW), new Float32Array(NZ * NRW)], EI = [new Float32Array(NZ * NRW), new Float32Array(NZ * NRW)];
   const Imax = [1, 1];
   const off = document.createElement('canvas'); off.width = NZ; off.height = NRW;
-  const octx = off.getContext('2d'), img = octx.createImageData(NZ, NRW);
+  const octx = off.getContext('2d');
   let W = 720, PH = 430, GAP = 30, tau = 0, playing = false, last = 0, lenses = [], rays = [[], []], info = [{}, {}];
   const ASP = ZL / (2 * XS);
 
@@ -211,15 +211,31 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     readouts(); draw();
   }
 
+  // the picture is drawn at the size it is shown, interpolating the field itself, so that no browser has to stretch a small image
+  let pix = null, pimg = null, pW = 0, pH = 0, zi = null, zf = null, ri = null, rf = null;
+  function setupPaint(){
+    pW = Math.max(1, Math.round(W)); pH = Math.max(1, Math.round(PH));
+    off.width = pW; off.height = pH; pimg = octx.createImageData(pW, pH); pix = pimg.data;
+    zi = new Int32Array(pW); zf = new Float32Array(pW); ri = new Int32Array(pH); rf = new Float32Array(pH);
+    for (let c = 0; c < pW; c++) { const u = Math.min(NZ - 1.001, Math.max(0, (c + .5) / pW * NZ - .5)); zi[c] = Math.floor(u); zf[c] = u - zi[c]; }
+    for (let r = 0; r < pH; r++) { const u = Math.min(NRW - 1.001, Math.max(0, (r + .5) / pH * NRW - .5)); ri[r] = Math.floor(u); rf[r] = u - ri[r]; }
+  }
   function paint(k){
-    const d = img.data, c = Math.cos(tau), s = Math.sin(tau), I0 = inten.checked ? 1 / Imax[k] : 0, R = ER[k], I = EI[k];
-    for (let j = 0; j < NZ; j++) for (let r = 0; r < NRW; r++) {
-      const q = j * NRW + r, p = 4 * (r * NZ + j);
-      if (I0) { const v = Math.sqrt((R[q] * R[q] + I[q] * I[q]) * I0); d[p] = 255 * v; d[p + 1] = 224 * v; d[p + 2] = 0; }
-      else { const v = Math.tanh(1.1 * (R[q] * c + I[q] * s)); d[p] = v > 0 ? 255 * v : 0; d[p + 1] = 0; d[p + 2] = v < 0 ? -255 * v : 0; }
-      d[p + 3] = 255;
+    if (pW !== Math.round(W) || pH !== Math.round(PH)) setupPaint();
+    const d = pix, c = Math.cos(tau), s = Math.sin(tau), useI = inten.checked, I0 = 1 / Imax[k], R = ER[k], I = EI[k];
+    for (let y = 0; y < pH; y++) {
+      const r0 = ri[y], fy = rf[y];
+      for (let x = 0; x < pW; x++) {
+        const j0 = zi[x], fx = zf[x], q00 = j0 * NRW + r0, q10 = q00 + NRW, p = 4 * (y * pW + x);
+        const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+        const re = w00 * R[q00] + w10 * R[q10] + w01 * R[q00 + 1] + w11 * R[q10 + 1];
+        const im = w00 * I[q00] + w10 * I[q10] + w01 * I[q00 + 1] + w11 * I[q10 + 1];
+        if (useI) { const v = Math.sqrt((re * re + im * im) * I0); d[p] = 255 * v; d[p + 1] = 224 * v; d[p + 2] = 0; }
+        else { const v = Math.tanh(1.1 * (re * c + im * s)); d[p] = v > 0 ? 255 * v : 0; d[p + 1] = 0; d[p + 2] = v < 0 ? -255 * v : 0; }
+        d[p + 3] = 255;
+      }
     }
-    octx.putImageData(img, 0, 0);
+    octx.putImageData(pimg, 0, 0);
   }
   function draw(){
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 2 * PH + GAP);
@@ -228,7 +244,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       const y0 = k * (PH + GAP), X = z => z / ZL * W, Y = x => y0 + (XS - x) / (2 * XS) * PH;
       paint(k);
       ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, PH); ctx.clip();
-      ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, y0, W, PH);
+      ctx.drawImage(off, 0, y0);
       // the glass
       ctx.beginPath();
       for (let m = 0; m <= 100; m++) { const x = -L.A + 2 * L.A * m / 100; m ? ctx.lineTo(X(L.front(x)), Y(x)) : ctx.moveTo(X(L.front(x)), Y(x)); }
@@ -278,14 +294,14 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     if (window.innerWidth > 620 && 2 * PH + GAP > h) { PH = Math.max(120, Math.round((h - GAP) / 2)); W = Math.round(PH * ASP); }
     document.documentElement.classList.toggle('short', EMB && h < 520);
     const dpr = window.devicePixelRatio || 1, H = 2 * PH + GAP;
-    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draw();
-    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+    try { if (EMB && window.frameElement) { const fh = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; if (window.frameElement.style.height !== fh) window.frameElement.style.height = fh; } } catch (e) {}
   }
   let lastW = 0;
   window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
-  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  try { if (EMB && window.parent !== window) { let pw = window.parent.innerWidth; window.parent.addEventListener('resize', () => { if (window.parent.innerWidth !== pw) { pw = window.parent.innerWidth; layout(); } }); } } catch (e) {}
   lastW = window.innerWidth;
   compute(); layout(); setPlaying(true);
 })();
