@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraunhofer diffraction as a Fourier transform</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="ttl">Fraunhofer diffraction as a Fourier transform</h1>
+    <span class="sub" id="sub"></span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="An aperture on the left and its far-field (Fraunhofer) diffraction pattern, the two-dimensional Fourier transform, on the right"></canvas></div>
+    <div class="side">
+      <div id="g-letters">
+        <div class="ctl"><label class="sl" for="txt"><span>letters</span></label>
+          <input id="txt" type="text" maxlength="8" value="M" style="width:100%;font-size:1.1em;padding:.3em .5em;box-sizing:border-box" autocomplete="off" spellcheck="false"></div>
+        <div class="btns" id="lbtns"></div>
+        <div class="ctl"><label class="sl" for="lsz"><span>size</span><span class="val" id="lszv"></span></label><input id="lsz" type="range" min="0.3" max="1" step="0.01" value="0.8"></div>
+        <div class="ctl"><label class="sl" for="lrot"><span>rotation</span><span class="val" id="lrotv"></span></label><input id="lrot" type="range" min="-90" max="90" step="5" value="0"></div>
+        <div class="ctl"><label class="sl" for="lsh"><span>move sideways</span><span class="val" id="lshv"></span></label><input id="lsh" type="range" min="-60" max="60" step="2" value="0"></div>
+      </div>
+      <div id="g-slits">
+        <div class="ctl"><label class="sl" for="t1"><span>angle of slit 1</span><span class="val" id="t1v"></span></label><input id="t1" type="range" min="0" max="165" step="15" value="0"></div>
+        <div class="ctl"><label class="sl" for="t2"><span>angle of slit 2</span><span class="val" id="t2v"></span></label><input id="t2" type="range" min="0" max="165" step="15" value="0"></div>
+        <div class="ctl"><label class="sl" for="sa"><span>slit width <i>a</i></span><span class="val" id="sav"></span></label><input id="sa" type="range" min="3" max="12" step="0.5" value="6"></div>
+        <div class="ctl"><label class="sl" for="sd"><span>slit spacing <i>d</i></span><span class="val" id="sdv"></span></label><input id="sd" type="range" min="12" max="110" step="2" value="40"></div>
+      </div>
+      <div id="g-arrays">
+        <div class="btns" id="shbtns"></div>
+        <div class="ctl"><label class="sl" for="nx"><span>number across, <i>N</i><sub><i>x</i></sub></span><span class="val" id="nxv"></span></label><input id="nx" type="range" min="1" max="5" step="1" value="3"></div>
+        <div class="ctl"><label class="sl" for="ny"><span>number down, <i>N</i><sub><i>y</i></sub></span><span class="val" id="nyv"></span></label><input id="ny" type="range" min="1" max="5" step="1" value="1"></div>
+        <div class="ctl"><label class="sl" for="aa"><span>size <i>a</i></span><span class="val" id="aav"></span></label><input id="aa" type="range" min="6" max="30" step="1" value="16"></div>
+        <div class="ctl"><label class="sl" for="ad"><span>spacing <i>d</i></span><span class="val" id="adv"></span></label><input id="ad" type="range" min="16" max="50" step="1" value="32"></div>
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="quiz">Quiz: which aperture?</button>
+        <button id="next" style="display:none">Next question</button>
+      </div>
+      <div class="ctl"><label class="sl" for="zm"><span>zoom on the pattern</span><span class="val" id="zmv"></span></label><input id="zm" type="range" min="1" max="4" step="0.25" value="2"></div>
+      <div class="ctl"><label class="sl" for="gm"><span>contrast: brightness &prop; <i>I</i><sup><i>&gamma;</i></sup></span><span class="val" id="gmv"></span></label><input id="gm" type="range" min="0.15" max="1" step="0.05" value="0.4"></div>
+      <label class="tg"><input type="checkbox" id="bab"> Swap the openings and the screen (Babinet's principle)</label>
+      <div class="key" id="key"></div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const SET = (new URLSearchParams(location.search).get('set') || 'letters').replace(/[^a-z]/g, '');
+  const N = 512, LOG = 9, AW = 256;                         // FFT grid, and the central part of it shown as the aperture
+  const TXT = {
+    letters: ['Fraunhofer diffraction by letters', 'Cut a letter out of an opaque screen and shine a laser through it. Far away, or in the focal plane of a lens, the light makes the two-dimensional Fourier transform of the letter.',
+      '<b>Left:</b> the aperture, white where light gets through. <b>Right:</b> its far-field diffraction pattern, the squared modulus of its two-dimensional Fourier transform (Optics f2f, Section 6.6, eqn (6.36)), worked out here with a fast Fourier transform. The brightness goes as a power <i>&gamma;</i> of the intensity, so that the faint parts show.'],
+    slits: ['Two slits at any angle', 'Two long, narrow slits, each of which can be turned. Each slit spreads light out at right angles to itself; where the light from the two overlaps, it interferes.',
+      '<b>Left:</b> two slits, each 20 times longer than it is wide. <b>Right:</b> the far-field pattern, the squared modulus of the two-dimensional Fourier transform. <b>Quiz:</b> as in the Code Book exercise, match the pattern to its aperture.'],
+    arrays: ['Arrays of apertures', 'A regular array of identical apertures. The far-field pattern is the pattern of one aperture multiplied by the interference pattern of the array, the array theorem.',
+      '<b>Left:</b> the array of apertures. <b>Right:</b> the far-field pattern, the squared modulus of the two-dimensional Fourier transform (Optics f2f, Section 6.7, eqn (6.43)). <b>Quiz:</b> as in the Code Book exercise, match the pattern to its aperture.']
+  }[SET];
+  $('ttl').textContent = TXT[0]; $('sub').textContent = TXT[1]; $('key').innerHTML = TXT[2];
+  ['letters', 'slits', 'arrays'].forEach(g => $('g-' + g).style.display = g === SET ? '' : 'none');
+  if (SET === 'letters') $('quiz').style.display = 'none';
+  let W = 860, H = 480, quiz = null, PAT = null, cur = null;
+  const GAIN = SET === 'letters' ? 2.5 : 1.5;
+  if (SET === 'letters') { $('zm').value = 3; $('gm').value = .35; }
+
+  // ---------------- FFT
+  const rev = new Uint16Array(N), cs = new Float64Array(N / 2), sn = new Float64Array(N / 2);
+  for (let i = 0; i < N; i++) { let r = 0; for (let b = 0; b < LOG; b++) r |= ((i >> b) & 1) << (LOG - 1 - b); rev[i] = r; }
+  for (let i = 0; i < N / 2; i++) { cs[i] = Math.cos(2 * Math.PI * i / N); sn[i] = -Math.sin(2 * Math.PI * i / N); }
+  const tr = new Float64Array(N), ti = new Float64Array(N);
+  function fft1(){
+    for (let i = 0; i < N; i++) { const j = rev[i]; if (j > i) { let t = tr[i]; tr[i] = tr[j]; tr[j] = t; t = ti[i]; ti[i] = ti[j]; ti[j] = t; } }
+    for (let size = 2; size <= N; size <<= 1) { const h = size >> 1, step = N / size;
+      for (let s = 0; s < N; s += size) for (let k = 0; k < h; k++) {
+        const c = cs[k * step], si = sn[k * step], a = s + k, b = a + h;
+        const xr = tr[b] * c - ti[b] * si, xi = tr[b] * si + ti[b] * c;
+        tr[b] = tr[a] - xr; ti[b] = ti[a] - xi; tr[a] += xr; ti[a] += xi; } }
+  }
+  function fft2(re, im){
+    for (let r = 0; r < N; r++) { const o = r * N; for (let i = 0; i < N; i++) { tr[i] = re[o + i]; ti[i] = im[o + i]; } fft1(); for (let i = 0; i < N; i++) { re[o + i] = tr[i]; im[o + i] = ti[i]; } }
+    for (let c = 0; c < N; c++) { for (let i = 0; i < N; i++) { tr[i] = re[i * N + c]; ti[i] = im[i * N + c]; } fft1(); for (let i = 0; i < N; i++) { re[i * N + c] = tr[i]; im[i * N + c] = ti[i]; } }
+  }
+
+  // ---------------- apertures
+  const ap = document.createElement('canvas'); ap.width = ap.height = N; const actx = ap.getContext('2d', { willReadFrequently: true });
+  function drawAp(g, c){
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.translate(N / 2, N / 2); g.fillStyle = '#fff';
+    if (c.kind === 'letters') {
+      const s = (c.text || ' ').toUpperCase() === c.text ? c.text : c.text;
+      let fs = 230 * c.size; g.font = `bold ${fs}px "Helvetica Neue",Helvetica,Arial,sans-serif`;
+      const w = g.measureText(s).width; if (w > 236 * c.size) { fs *= 236 * c.size / w; g.font = `bold ${fs}px "Helvetica Neue",Helvetica,Arial,sans-serif`; }
+      g.translate(c.shift, 0); g.rotate(c.rot * Math.PI / 180); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, fs * .04);
+    } else if (c.kind === 'slits') {
+      [c.t1, c.t2].forEach((t, k) => { g.save(); g.translate((2 * k - 1) * c.d / 2, 0); g.rotate(t * Math.PI / 180); g.fillRect(-c.a / 2, -10 * c.a, c.a, 20 * c.a); g.restore(); });
+    } else {
+      const a = c.a;
+      for (let i = 0; i < c.nx; i++) for (let j = 0; j < c.ny; j++) {
+        g.save(); g.translate((i - (c.nx - 1) / 2) * c.d, (j - (c.ny - 1) / 2) * c.d); g.beginPath();
+        if (c.shape === 'rectangle') g.rect(-a / 2, -a, a, 2 * a);
+        else if (c.shape === 'square') g.rect(-a / 2, -a / 2, a, a);
+        else if (c.shape === 'diamond') { g.rotate(Math.PI / 4); g.rect(-a / 2, -a / 2, a, a); }
+        else if (c.shape === 'triangle') { const h = a * Math.sqrt(3) / 2; g.moveTo(0, -2 * h / 3); g.lineTo(a / 2, h / 3); g.lineTo(-a / 2, h / 3); g.closePath(); }
+        else g.arc(0, 0, a / 2, 0, 2 * Math.PI);
+        g.fill(); g.restore();
+      }
+    }
+    g.restore();
+  }
+  const RE = new Float64Array(N * N), IM = new Float64Array(N * N);
+  function pattern(c, bab){
+    drawAp(actx, c);
+    const d = actx.getImageData(0, 0, N, N).data;
+    for (let i = 0; i < N * N; i++) { const v = d[4 * i] / 255; RE[i] = bab ? 1 - v : v; IM[i] = 0; }
+    fft2(RE, IM);
+    const P = new Float32Array(N * N); let mx = 0;
+    for (let r = 0; r < N; r++) for (let q = 0; q < N; q++) {
+      const k = r * N + q, I = RE[k] * RE[k] + IM[k] * IM[k], rr = (r + N / 2) % N, qq = (q + N / 2) % N;
+      P[rr * N + qq] = I; if (!(bab && r === 0 && q === 0) && I > mx) mx = I; }
+    return { P, mx };
+  }
+
+  // ---------------- configuration from the controls
+  const SHAPES = ['rectangle', 'square', 'diamond', 'triangle', 'circle'];
+  let shape = 'circle';
+  function config(){
+    if (SET === 'letters') return { kind: 'letters', text: $('txt').value || ' ', size: +$('lsz').value, rot: +$('lrot').value, shift: +$('lsh').value };
+    if (SET === 'slits') return { kind: 'slits', t1: +$('t1').value, t2: +$('t2').value, a: +$('sa').value, d: +$('sd').value };
+    return { kind: 'arrays', shape, nx: +$('nx').value, ny: +$('ny').value, a: +$('aa').value, d: +$('ad').value };
+  }
+  if (SET === 'letters') { const lb = $('lbtns'); ['I', 'L', 'O', 'X', 'H', 'E', 'OXO', 'FT'].forEach(s => { const b = document.createElement('button'); b.textContent = s; b.addEventListener('click', () => { $('txt').value = s; recompute(); }); lb.appendChild(b); }); }
+  if (SET === 'arrays') { const sb = $('shbtns'); SHAPES.forEach(s => { const b = document.createElement('button'); b.textContent = s[0].toUpperCase() + s.slice(1); b.dataset.sh = s; b.addEventListener('click', () => { shape = s; recompute(); }); sb.appendChild(b); }); }
+
+  // ---------------- quiz
+  const rint = n => Math.floor(Math.random() * n);
+  function randomCfg(){
+    if (SET === 'slits') { const A = [0, 45, 90, 135]; return { kind: 'slits', t1: A[rint(4)], t2: A[rint(4)], a: 6, d: [30, 50][rint(2)] }; }
+    return { kind: 'arrays', shape: SHAPES[rint(5)], nx: 1 + rint(3), ny: 1 + rint(3), a: 16, d: 32 };
+  }
+  // patterns are unchanged by turning the aperture through 180 degrees, so treat such pairs as the same answer
+  const keyOf = c => c.kind === 'slits' ? [Math.min(c.t1, c.t2), Math.max(c.t1, c.t2), c.d].join() : [c.shape, c.nx, c.ny].join();
+  function newQuiz(){
+    const opts = [], keys = new Set();
+    while (opts.length < 4) { const c = randomCfg(), k = keyOf(c); if (!keys.has(k)) { keys.add(k); opts.push(c); } }
+    quiz = { opts, ans: rint(4), picked: [], done: false, thumbs: opts.map(c => { const t = document.createElement('canvas'); t.width = t.height = N; drawAp(t.getContext('2d'), c); return t; }) };
+    cur = opts[quiz.ans]; PAT = pattern(cur, $('bab').checked); layout();
+  }
+  $('quiz').addEventListener('click', () => { if (quiz) { quiz = null; $('quiz').textContent = 'Quiz: which aperture?'; $('next').style.display = 'none'; recompute(); layout(); } else { $('quiz').textContent = 'Leave the quiz'; $('next').style.display = ''; newQuiz(); } });
+  $('next').addEventListener('click', newQuiz);
+  let thumbBoxes = [];
+  cv.addEventListener('click', e => {
+    if (!quiz || quiz.done) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    thumbBoxes.forEach((b, i) => { if (x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[2] && !quiz.picked.includes(i)) { quiz.picked.push(i); if (i === quiz.ans) quiz.done = true; draw(); } });
+  });
+
+  // ---------------- drawing
+  const offA = document.createElement('canvas'); offA.width = offA.height = AW;
+  const offP = document.createElement('canvas'), pctx = offP.getContext('2d');
+  function draw(){
+    const fs = Math.max(12, Math.min(16, W * .019)), P = Math.floor((W - 30) / 2), top = fs * 1.6, bab = $('bab').checked;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText(bab ? 'Aperture (swapped: light passes the white parts)' : 'Aperture', 10, fs * 1.1);
+    ctx.fillText('Far-field pattern', 20 + P, fs * 1.1);
+    const showAp = !quiz || quiz.done;
+    if (showAp) { drawAp(actx, cur); const a = offA.getContext('2d'); a.clearRect(0, 0, AW, AW); a.drawImage(ap, (N - AW) / 2, (N - AW) / 2, AW, AW, 0, 0, AW, AW);
+      if (bab) { a.globalCompositeOperation = 'difference'; a.fillStyle = '#fff'; a.fillRect(0, 0, AW, AW); a.globalCompositeOperation = 'source-over'; }
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(offA, 10, top, P, P); }
+    else { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(10, top, P, P); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = `bold ${P * .3}px system-ui,sans-serif`; ctx.fillText('?', 10 + P / 2, top + P * .6); ctx.textAlign = 'left'; }
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.strokeRect(10.5, top + .5, P, P);
+    // pattern
+    const zm = +$('zm').value, M = Math.round(N / zm), g = +$('gm').value, o = Math.floor((N - M) / 2);
+    offP.width = offP.height = M; const id = pctx.createImageData(M, M), { P: PP, mx } = PAT;
+    for (let r = 0; r < M; r++) for (let q = 0; q < M; q++) { const v = Math.min(1, GAIN * Math.pow(PP[(r + o) * N + q + o] / mx, g)), k = 4 * (r * M + q); id.data[k] = 255 * v; id.data[k + 1] = 224 * v; id.data[k + 2] = 0; id.data[k + 3] = 255; }
+    pctx.putImageData(id, 0, 0); ctx.imageSmoothingEnabled = zm < 2; ctx.drawImage(offP, 20 + P, top, P, P);
+    ctx.strokeRect(20.5 + P, top + .5, P, P);
+    // quiz thumbnails
+    thumbBoxes = [];
+    if (quiz) {
+      const ty = top + P + fs * 2.2, ts = Math.min((W - 50) / 4, P * .55);
+      ctx.fillStyle = '#fff'; ctx.font = `${fs * .85}px system-ui,sans-serif`;
+      ctx.fillText(quiz.done ? 'Correct! The aperture is shown above.' : 'Which of these apertures makes the pattern? Click one.', 10, top + P + fs * 1.4);
+      quiz.thumbs.forEach((t, i) => { const x = 10 + i * (ts + 10); thumbBoxes.push([x, ty, ts]);
+        ctx.drawImage(t, (N - AW) / 2, (N - AW) / 2, AW, AW, x, ty, ts, ts);
+        const picked = quiz.picked.includes(i), right = i === quiz.ans;
+        ctx.strokeStyle = picked ? (right ? '#ffd200' : '#ff4646') : 'rgba(255,255,255,.35)'; ctx.lineWidth = picked ? 3 : 1; ctx.strokeRect(x + .5, ty + .5, ts, ts);
+        ctx.fillStyle = '#fff'; ctx.fillText('ABCD'[i] + (picked && !right ? '  ✗' : picked ? '  ✓' : ''), x + 6, ty + fs); });
+    }
+    readouts();
+  }
+  function readouts(){
+    const c = cur; $('zmv').textContent = '×' + (+$('zm').value); $('gmv').textContent = (+$('gm').value).toFixed(2);
+    if (SET === 'letters') { $('lszv').textContent = Math.round(+$('lsz').value * 100) + '%'; $('lrotv').textContent = $('lrot').value + '°'; $('lshv').textContent = $('lsh').value; }
+    if (SET === 'slits') { $('t1v').textContent = $('t1').value + '°'; $('t2v').textContent = $('t2').value + '°'; $('sav').textContent = $('sa').value; $('sdv').textContent = $('sd').value; }
+    if (SET === 'arrays') { $('nxv').textContent = $('nx').value; $('nyv').textContent = $('ny').value; $('aav').textContent = $('aa').value; $('adv').textContent = $('ad').value; document.querySelectorAll('[data-sh]').forEach(b => b.classList.toggle('on', b.dataset.sh === shape)); }
+    let t = '';
+    if (quiz) t = quiz.done ? `It was ${'ABCD'[quiz.ans]}${quiz.picked.length > 1 ? `, found in ${quiz.picked.length} tries` : ', first time'}.` : 'Look for the direction each part of the aperture spreads the light, and for fringes from repeated copies.';
+    else if (SET === 'letters') t = 'Each straight stroke spreads light into a streak at right angles to itself. Narrow features give wide patterns. Turning the letter turns the pattern; moving it sideways changes nothing.';
+    else if (SET === 'slits') t = c.t1 === c.t2 ? `parallel slits: Young's fringes, spacing ∝ 1/<i>d</i>, inside the envelope of one slit` : `the two slits spread light in different directions, so the streaks overlap only near the centre, where they interfere`;
+    else t = `array theorem, eqn (6.43): one ${c.shape}'s pattern times the array factor; principal maxima ${c.nx > 1 || c.ny > 1 ? `with ${c.nx > 1 ? c.nx - 2 : 0} and ${c.ny > 1 ? c.ny - 2 : 0} subsidiary maxima between them across and down` : '(here a single aperture)'}`;
+    $('ro').innerHTML = t;
+  }
+  function recompute(){ if (quiz) return; cur = config(); PAT = pattern(cur, $('bab').checked); draw(); }
+  let pend = 0; const soon = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; recompute(); }); };
+  document.querySelectorAll('input[type=range]').forEach(e => { if (e.id === 'zm' || e.id === 'gm') e.addEventListener('input', draw); else e.addEventListener('input', soon); });
+  $('txt').addEventListener('input', soon);
+  $('bab').addEventListener('change', () => { if (quiz) { PAT = pattern(cur, $('bab').checked); draw(); } else recompute(); });
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 860));
+    const fs = Math.max(12, Math.min(16, W * .019)), P = Math.floor((W - 30) / 2);
+    H = Math.round(P + fs * 2.2 + (quiz ? fs * 2.4 + Math.min((W - 50) / 4, P * .55) + 6 : 0));
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  cur = config(); PAT = pattern(cur, false); layout();
+})();
+</script>
+</body>
+</html>
