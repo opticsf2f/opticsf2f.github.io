@@ -12,6 +12,27 @@ sphinx:
   config:
     html_extra_path: ['interactive']
     html_css_files: ['cards.css']
+    # the logo (the book cover) links to the book at OUP; setting html_theme_options
+    # replaces the ones Jupyter Book makes, so its settings are repeated here
+    html_theme_options:
+      logo:
+        link: https://global.oup.com/academic/product/optics-f2f-9780198786795?cc=gb&lang=en&
+        alt_text: Optics f2f, the book, at Oxford University Press
+      search_bar_text: Search this book...
+      launch_buttons:
+        notebook_interface: classic
+        binderhub_url: ''
+        jupyterhub_url: ''
+        thebe: false
+        colab_url: ''
+        deepnote_url: ''
+      path_to_docs: ''
+      repository_url: https://github.com/opticsf2f/opticsf2f.github.io
+      repository_branch: main
+      home_page_in_toc: true
+      use_repository_button: true
+      use_edit_page_button: false
+      use_issues_button: true
 
 repository:
   url: https://github.com/opticsf2f/opticsf2f.github.io
