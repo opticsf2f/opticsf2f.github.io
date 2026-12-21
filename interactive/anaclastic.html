@@ -86,8 +86,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const xs = Float64Array.from({ length: NX }, (_, i) => XH - (i + .5) * DX);         // row 0 at the top
   const ER = [new Float32Array(NZ * NRW), new Float32Array(NZ * NRW)], EI = [new Float32Array(NZ * NRW), new Float32Array(NZ * NRW)];
   const Imax = [1, 1];
-  const off = document.createElement('canvas'); off.width = NZ; off.height = NRW;
-  const octx = off.getContext('2d');
+  // one offscreen canvas per lens: Safari may defer drawImage, so a canvas must not be reused for the second lens in the same frame
+  const offs = [0, 1].map(() => document.createElement('canvas')), octxs = offs.map(o => o.getContext('2d'));
   let W = 720, PH = 430, GAP = 30, tau = 0, playing = false, last = 0, lenses = [], rays = [[], []], info = [{}, {}];
   const ASP = ZL / (2 * XS);
 
@@ -212,17 +212,17 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   }
 
   // the picture is drawn at the size it is shown, interpolating the field itself, so that no browser has to stretch a small image
-  let pix = null, pimg = null, pW = 0, pH = 0, zi = null, zf = null, ri = null, rf = null;
+  let pimgs = [null, null], pW = 0, pH = 0, zi = null, zf = null, ri = null, rf = null;
   function setupPaint(){
     pW = Math.max(1, Math.round(W)); pH = Math.max(1, Math.round(PH));
-    off.width = pW; off.height = pH; pimg = octx.createImageData(pW, pH); pix = pimg.data;
+    offs.forEach((o, k) => { o.width = pW; o.height = pH; pimgs[k] = octxs[k].createImageData(pW, pH); });
     zi = new Int32Array(pW); zf = new Float32Array(pW); ri = new Int32Array(pH); rf = new Float32Array(pH);
     for (let c = 0; c < pW; c++) { const u = Math.min(NZ - 1.001, Math.max(0, (c + .5) / pW * NZ - .5)); zi[c] = Math.floor(u); zf[c] = u - zi[c]; }
     for (let r = 0; r < pH; r++) { const u = Math.min(NRW - 1.001, Math.max(0, (r + .5) / pH * NRW - .5)); ri[r] = Math.floor(u); rf[r] = u - ri[r]; }
   }
   function paint(k){
     if (pW !== Math.round(W) || pH !== Math.round(PH)) setupPaint();
-    const d = pix, c = Math.cos(tau), s = Math.sin(tau), useI = inten.checked, I0 = 1 / Imax[k], R = ER[k], I = EI[k];
+    const d = pimgs[k].data, c = Math.cos(tau), s = Math.sin(tau), useI = inten.checked, I0 = 1 / Imax[k], R = ER[k], I = EI[k];
     for (let y = 0; y < pH; y++) {
       const r0 = ri[y], fy = rf[y];
       for (let x = 0; x < pW; x++) {
@@ -235,7 +235,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         d[p + 3] = 255;
       }
     }
-    octx.putImageData(pimg, 0, 0);
+    octxs[k].putImageData(pimgs[k], 0, 0);
   }
   function draw(){
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 2 * PH + GAP);
@@ -244,7 +244,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       const y0 = k * (PH + GAP), X = z => z / ZL * W, Y = x => y0 + (XS - x) / (2 * XS) * PH;
       paint(k);
       ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, PH); ctx.clip();
-      ctx.drawImage(off, 0, y0);
+      ctx.drawImage(offs[k], 0, y0);
       // the glass
       ctx.beginPath();
       for (let m = 0; m <= 100; m++) { const x = -L.A + 2 * L.A * m / 100; m ? ctx.lineTo(X(L.front(x)), Y(x)) : ctx.moveTo(X(L.front(x)), Y(x)); }
