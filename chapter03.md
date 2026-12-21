@@ -18,6 +18,14 @@ which are hyperbolae fanning out from between the sources.
 
 **Try:** look along the lines of still water fanning out from between the sources, and turn on **Mark where the waves cancel** to check them against the formula. Increase the separation $d$: more lines appear, closer together. Bring the sources closer than one wavelength: only one pair of lines is left, and as $d$ falls to $\lambda/2$ they swing round towards the line through the sources and disappear. Set the phase difference to $180^\circ$: the line straight ahead becomes one of cancellation. Turn on **Time average**: this shows the mean of the squared height, with dark lines where the water stays still. For light, whose oscillations are far too fast to follow, this time average is all we can see.
 
+**A dipole:** set $d = \lambda/2$ and the phase difference to $180^\circ$. Now no wave goes out straight ahead, along the line midway between the sources, and the waves are strongest along the line through them. Far away, at an angle $\varphi$ from the line straight ahead, the path difference is $d\sin\varphi$, and with the extra half cycle the intensity is
+
+$$
+I \propto \sin^2\!\left(\frac{\pi d}{\lambda}\sin\varphi\right) \simeq \left(\frac{\pi d}{\lambda}\right)^2\sin^2\varphi \qquad (d \ll \lambda)\,.
+$$
+
+Two equal sources in antiphase, close together, are a **dipole**, and $\sin^2\varphi$ is its figure-of-eight radiation pattern. Making $d$ smaller gives a purer dipole pattern, but weaker waves: the two sources nearly cancel everywhere. Note the twist compared with an oscillating electric dipole (Optics f2f, Appendix A): its pattern is zero *along* its own axis, because light is a transverse wave. In the plane of the water, our pair of dippers one above the other radiates just like an electric dipole oscillating from side to side. Increase $d$ to $\lambda$: the waves now cancel along the line through the sources as well, and the pattern has four lobes.
+
 ### Adding waves with phasors: a tide-predicting machine
 
 Tides are the sum of waves with different periods, driven by the Moon and the Sun. In the nineteenth century, tides were predicted with mechanical computers that add such waves. William Thomson (Lord Kelvin) built a ten-component machine in 1874 (Optics f2f, Section 3.2 and Fig. 3.2).
