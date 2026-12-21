@@ -65,7 +65,6 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         <input id="nn" type="range" min="1.4" max="2" step="0.01" value="1.6">
       </div>
       <div class="ctl readout" id="ro"></div>
-      <div class="btns"><button id="play">Play</button></div>
       <label class="tg"><input type="checkbox" id="rays" checked> Rays</label>
       <label class="tg"><input type="checkbox" id="inten"> Intensity instead of the field</label>
       <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;&#x2130; &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;&#x2130; &lt; 0 &nbsp; The glass is shaded. White lines: rays, one wavelength apart, traced exactly with the law of refraction. +: the focus for rays close to the axis.<br>
@@ -78,7 +77,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const EMB = document.documentElement.classList.contains('embedded');
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
-  const ww = $('ww'), nn = $('nn'), raysB = $('rays'), inten = $('inten'), play = $('play');
+  const ww = $('ww'), nn = $('nn'), raysB = $('rays'), inten = $('inten');
   // lambda = 1; z along the axis, x across it; as in the notebook: 40 lambda long, focal length 30 lambda
   const NX = 512, XH = 20, DX = 2 * XH / NX, ZL = 40, DZ = 1 / 12, NZ = Math.round(ZL / DZ);
   const XS = 12, RS = Math.round((XH - XS) / DX), NRW = Math.round(2 * XS / DX);   // rows shown: |x| < 12
@@ -88,7 +87,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const Imax = [1, 1];
   // one offscreen canvas per lens: Safari may defer drawImage, so a canvas must not be reused for the second lens in the same frame
   const offs = [0, 1].map(() => document.createElement('canvas')), octxs = offs.map(o => o.getContext('2d'));
-  let W = 720, PH = 430, GAP = 30, tau = 0, playing = false, last = 0, lenses = [], rays = [[], []], info = [{}, {}];
+  let W = 720, PH = 430, GAP = 30, tau = 0, lenses = [], rays = [[], []], info = [{}, {}];
   const ASP = ZL / (2 * XS);
 
   // ---- FFT (radix 2, in place) ----
@@ -274,13 +273,6 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     $('ro').innerHTML = line(0, 'Plano-convex') + '<br>' + line(1, 'Anaclastic');
   }
 
-  function frame(ts){
-    if (!playing) return;
-    if (last) tau += Math.min(.1, (ts - last) / 1000) * 2 * Math.PI * .5;
-    last = ts; draw(); requestAnimationFrame(frame);
-  }
-  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
-  play.addEventListener('click', () => setPlaying(!playing));
   let busy = false, again = false;
   function schedule(){ if (busy) { again = true; return; } busy = true; setTimeout(() => { try { compute(); } finally { busy = false; if (again) { again = false; schedule(); } } }, 0); }
   [ww, nn].forEach(e => e.addEventListener('input', () => { $('wwv').innerHTML = (+ww.value).toFixed(1) + '&thinsp;<i>&lambda;</i>'; $('nnv').textContent = (+nn.value).toFixed(2); schedule(); }));
@@ -303,7 +295,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
   try { if (EMB && window.parent !== window) { let pw = window.parent.innerWidth; window.parent.addEventListener('resize', () => { if (window.parent.innerWidth !== pw) { pw = window.parent.innerWidth; layout(); } }); } } catch (e) {}
   lastW = window.innerWidth;
-  compute(); layout(); setPlaying(true);
+  compute(); layout();
 })();
 </script>
 </body>
