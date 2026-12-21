@@ -43,6 +43,10 @@
   html.embedded main > header{display:none}
   html.embedded main{padding:4px 8px}
   html.short .key{display:none}
+  .qbar{max-width:860px;margin:0 auto 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--d-purple);color:#fff;border-radius:10px;padding:8px 12px}
+  .qbar .qt{flex:1 1 260px;font-weight:600}
+  .qbar button{background:#fff;color:var(--d-purple);border-color:#fff;font-weight:600}
+  .qbar button:hover{background:var(--panel)}
 </style>
 <script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
 if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
@@ -53,6 +57,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     <h1>Polarization states and the Poincar&eacute; sphere</h1>
     <span class="sub">Any polarization is a sum of a left- and a right-circular wave. Their relative strength sets the latitude on the Poincar&eacute; sphere, and their relative phase the longitude. Drag the point on the sphere, and watch the field change.</span>
   </header>
+  <div class="qbar"><span class="qt" id="qt"></span><button id="next" style="display:none">Next question</button><button id="quiz">Start the quiz</button></div>
   <div class="wrap">
     <div class="stage"><canvas id="cv" aria-label="The left- and right-circular components of a light wave and their sum drawn along the direction of travel, the path of the field seen looking back at the source, and the state as a point on the Poincare sphere"></canvas></div>
     <div class="side">
@@ -92,8 +97,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   let W = 860, H = 720, t = 0, playing = true, last = 0, sph = null, drag = false;
   const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
 
-  function state(){
-    const chi = +lat.value * D / 2, psi = +lon.value * D / 2;
+  function state(la = +lat.value, lo = +lon.value){
+    const chi = la * D / 2, psi = lo * D / 2;
     const aL = Math.cos(Math.PI / 4 - chi), aR = Math.sin(Math.PI / 4 - chi);
     // complex amplitudes [re, im] of the circular parts; each is a field vector (x,y) = c (1, ±i)/sqrt2
     const cL = [aL * Math.cos(psi), aL * Math.sin(psi)], cR = [aR * Math.cos(psi), -aR * Math.sin(psi)];
@@ -128,6 +133,8 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     const fs = Math.max(12, Math.min(16, W * .019)), st = state(), sc = comp.checked;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     const TH = Math.round(H * .42);
+    const sum = th => { const a = circ(st.cL, 1, th), b = circ(st.cR, -1, th); return [a[0] + b[0], a[1] + b[1]]; };
+    if (quiz) drawOptions(TH, fs); else {
     // ---------- 3D view along the beam
     const ZL = 3, A = Math.min(TH * .27, W * .09), ox = W * .1, oy = TH * .52, Lz = (W * .8) / ZL;
     const P = (x, y, z) => [ox + z * Lz - x * A * .45, oy - y * A + x * A * .62];
@@ -140,7 +147,6 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     for (let m = 1; m <= ZL; m++) { q = P(0, 0, m); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 3); ctx.lineTo(q[0], q[1] + 3); ctx.stroke(); ctx.font = `${fs * .75}px system-ui,sans-serif`; ctx.fillText(m + 'λ', q[0], TH - 8); }
     const curve = (fn, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
       for (let i = 0; i <= 600; i++) { const z = ZL * i / 600, e = fn(TAU * z - t), r = P(e[0], e[1], z); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); } ctx.stroke(); };
-    const sum = th => { const a = circ(st.cL, 1, th), b = circ(st.cR, -1, th); return [a[0] + b[0], a[1] + b[1]]; };
     if (sc) { curve(th => circ(st.cL, 1, th), BLUE, 1.6); curve(th => circ(st.cR, -1, th), RED, 1.6); }
     // stalks of the sum, every eighth of a wavelength
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
@@ -148,9 +154,16 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     curve(sum, '#fff', 2.6);
     ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
     ctx.fillText('The field along the beam at one instant', 10, fs + 4);
+    }
     ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, TH); ctx.lineTo(W, TH); ctx.moveTo(W / 2, TH); ctx.lineTo(W / 2, H); ctx.stroke();
-    // ---------- transverse view at z = 0
-    const bh = H - TH, cx = W / 4, cy = TH + bh / 2 + fs * .6, R0 = Math.min(W / 4 - 20, bh / 2 - fs * 1.6) * .9;
+    // ---------- transverse view at z = 0 (in the quiz, only once it is solved)
+    const bh = H - TH;
+    if (quiz && !quiz.done) {
+      ctx.font = `${fs * .95}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+      const lines = ['The point on the sphere is the state.', 'Which field, A, B, C or D, goes with it?', 'Click one of them above.', '', 'Each shows the field at z = 0,', 'looking back at the source.', 'Latitude: the shape and the sense of rotation.', 'Longitude: the direction of the major axis.'];
+      lines.forEach((l, k) => ctx.fillText(l, 14, TH + fs * (2.2 + 1.45 * k)));
+    } else {
+    const cx = W / 4, cy = TH + bh / 2 + fs * .6, R0 = Math.min(W / 4 - 20, bh / 2 - fs * 1.6) * .9;
     ctx.fillText(W > 640 ? 'The field at z = 0, looking back at the source' : 'The field at z = 0', 10, TH + fs + 4);
     ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.moveTo(cx - R0 * 1.1, cy); ctx.lineTo(cx + R0 * 1.1, cy); ctx.moveTo(cx, cy + R0 * 1.1); ctx.lineTo(cx, cy - R0 * 1.1); ctx.stroke();
     ctx.font = serif(fs); ctx.fillText('x', cx + R0 * 1.1 + 2, cy + 5); ctx.fillText('y', cx + 4, cy - R0 * 1.1 + 4);
@@ -161,6 +174,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     const eL = circ(st.cL, 1, -t), eR = circ(st.cR, -1, -t), eS = [eL[0] + eR[0], eL[1] + eR[1]];
     if (sc) { let a = T(eL); arrow(cx, cy, a[0], a[1], BLUE, 2.2, 10); a = T(eR); const b = T(eS); arrow(a[0], a[1], b[0], b[1], RED, 2.2, 10); }
     q = T(eS); arrow(cx, cy, q[0], q[1], '#fff', 3, 12);
+    }
     // ---------- Poincare sphere
     const sx = W * .75, sy = TH + bh / 2 + fs * .6, SR = Math.min(W / 4 - 30, bh / 2 - fs * 2.2);
     sph = { sx, sy, SR };
@@ -187,6 +201,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   }
   function readouts(st){
     $('latv').textContent = (+lat.value) + '°'; $('lonv').textContent = (+lon.value) + '°';
+    if (quiz && !quiz.done) { $('ro').innerHTML = 'North of the equator the field turns one way, south of it the other; the poles are circular and the equator linear. Going once round the equator turns the major axis through 180&deg;.'; return; }
     // linear components of the sum: Ex = (cL + cR)/sqrt2, Ey = i(cL - cR)/sqrt2 (complex)
     const Ex = [(st.cL[0] + st.cR[0]) / Math.SQRT2, (st.cL[1] + st.cR[1]) / Math.SQRT2];
     const Ey = [-(st.cL[1] - st.cR[1]) / Math.SQRT2, (st.cL[0] - st.cR[0]) / Math.SQRT2];
@@ -200,13 +215,69 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       `circular parts: |<i>E</i><sub>L</sub>| = ${st.aL.toFixed(2)}, |<i>E</i><sub>R</sub>| = ${st.aR.toFixed(2)}<br>` +
       `linear parts: <i>E</i><sub>1</sub> = ${E1.toFixed(2)}, <i>E</i><sub>2</sub> = ${E2.toFixed(2)}, phase difference <i>&delta;</i> = ${dl.toFixed(0)}°`;
   }
+
+  // ---------------- quiz: a point on the sphere; which field goes with it?
+  let quiz = null, boxes = [];
+  const QT = ['Quiz: can you read a polarization state off the Poincaré sphere?', 'Which field belongs to the point on the sphere? Click A, B, C or D.'];
+  const rint = n => Math.floor(Math.random() * n);
+  const norm = ([la, lo]) => { lo = ((lo % 360) + 540) % 360 - 180; if (Math.abs(la) === 90) lo = 0; return [la, lo]; };
+  const key = st => norm(st).join();
+  function newQuiz(){
+    const LAS = [-90, -60, -30, -30, 0, 0, 30, 30, 60, 90];
+    const ans0 = norm([LAS[rint(LAS.length)], 45 * rint(8) - 180]), [la, lo] = ans0;
+    // the wrong answers: the other handedness, the axis turned, or a different shape
+    const pool = [[-la, lo], [la, lo + 180], [la, lo + 90], [la, lo - 90], [-la, lo + 90], [la === 0 ? 30 : 0, lo], [la === 60 ? 30 : 60, lo], [-la, lo + 180]]
+      .filter(q => Math.abs(q[0]) <= 90).map(norm);
+    const opts = [ans0], keys = new Set([key(ans0)]);
+    while (opts.length < 4) {
+      const c = pool.length && Math.random() < .85 ? pool[rint(pool.length)] : norm([LAS[rint(LAS.length)], 45 * rint(8) - 180]);
+      if (!keys.has(key(c))) { keys.add(key(c)); opts.push(c); }
+    }
+    for (let i = 3; i > 0; i--) { const j = rint(i + 1); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    quiz = { opts, ans: opts.findIndex(o => key(o) === key(ans0)), picked: [], done: false };
+    lat.value = la; lon.value = lo;
+    $('qt').textContent = QT[1]; $('quiz').textContent = 'Leave the quiz'; $('next').style.display = '';
+    draw();
+  }
+  function leaveQuiz(){ if (!quiz) return; quiz = null; $('qt').textContent = QT[0]; $('quiz').textContent = 'Start the quiz'; $('next').style.display = 'none'; draw(); }
+  $('qt').textContent = QT[0];
+  $('quiz').addEventListener('click', () => quiz ? leaveQuiz() : newQuiz());
+  $('next').addEventListener('click', newQuiz);
+  function drawOptions(TH, fs){
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText(quiz.done ? `Correct! It was ${'ABCD'[quiz.ans]}. Leave the quiz to see the wave along the beam.` : 'The field at z = 0, looking back at the source:', 10, fs + 4);
+    const ts = Math.min((W - 50) / 4, TH - fs * 2 - 12), ty = fs * 1.7, x0 = (W - 4 * ts - 30) / 2;
+    boxes = [];
+    quiz.opts.forEach(([la, lo], i) => {
+      const bx = x0 + i * (ts + 10), cx = bx + ts / 2, cy = ty + ts / 2 + fs * .3, R = ts * .36, st = state(la, lo);
+      boxes.push([bx, ty, ts]);
+      const E = th => { const a = circ(st.cL, 1, th), b = circ(st.cR, -1, th); return [cx + R * (a[0] + b[0]), cy - R * (a[1] + b[1])]; };
+      ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - R * 1.15, cy); ctx.lineTo(cx + R * 1.15, cy); ctx.moveTo(cx, cy - R * 1.15); ctx.lineTo(cx, cy + R * 1.15); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
+      for (let k = 0; k <= 160; k++) { const r = E(-TAU * k / 160); k ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); } ctx.stroke();
+      // arrowheads showing the sense of rotation, unless the light is linearly polarized
+      if (la !== 0) [.25, .75].forEach(f => { const a = E(-TAU * f), b = E(-TAU * (f + .01)), g = Math.atan2(b[1] - a[1], b[0] - a[0]), h = 11;
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(a[0] + h * .6 * Math.cos(g), a[1] + h * .6 * Math.sin(g));
+        ctx.lineTo(a[0] - h * .6 * Math.cos(g) - h * .5 * Math.sin(g), a[1] - h * .6 * Math.sin(g) + h * .5 * Math.cos(g));
+        ctx.lineTo(a[0] - h * .6 * Math.cos(g) + h * .5 * Math.sin(g), a[1] - h * .6 * Math.sin(g) - h * .5 * Math.cos(g)); ctx.closePath(); ctx.fill(); });
+      const e = E(-t); arrow(cx, cy, e[0], e[1], '#ffd200', 2.6, 10);
+      const picked = quiz.picked.includes(i), right = i === quiz.ans;
+      ctx.strokeStyle = picked ? (right ? '#ffd200' : '#ff4646') : 'rgba(255,255,255,.35)'; ctx.lineWidth = picked ? 3 : 1; ctx.strokeRect(bx + .5, ty + .5, ts, ts);
+      ctx.font = `${fs * .9}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+      ctx.fillText('ABCD'[i] + (picked && !right ? '  ✗' : picked ? '  ✓' : ''), bx + 6, ty + fs * 1.1);
+    });
+  }
+  cv.addEventListener('click', e => {
+    if (!quiz || quiz.done) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    boxes.forEach((b, i) => { if (x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[2] && !quiz.picked.includes(i)) { quiz.picked.push(i); if (i === quiz.ans) quiz.done = true; draw(); } });
+  });
   function frame(ts){ if (!playing) return; if (last) { t = (t + Math.min(.1, (ts - last) / 1000) * TAU * .35) % TAU; draw(); } last = ts; requestAnimationFrame(frame); }
   function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
   play.addEventListener('click', () => setPlaying(!playing));
-  document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { const [a, c] = b.dataset.s.split(','); lat.value = a; lon.value = c; draw(); }));
-  [lat, lon].forEach(e => e.addEventListener('input', draw)); comp.addEventListener('change', draw);
+  document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { const [a, c] = b.dataset.s.split(','); lat.value = a; lon.value = c; if (quiz) leaveQuiz(); else draw(); }));
+  [lat, lon].forEach(e => e.addEventListener('input', () => { if (quiz) leaveQuiz(); else draw(); })); comp.addEventListener('change', draw);
   function pick(ev){
-    if (!sph) return false; const r = cv.getBoundingClientRect(), u = (ev.clientX - r.left - sph.sx) / sph.SR, w = -(ev.clientY - r.top - sph.sy) / sph.SR;
+    if (!sph || quiz) return false; const r = cv.getBoundingClientRect(), u = (ev.clientX - r.left - sph.sx) / sph.SR, w = -(ev.clientY - r.top - sph.sy) / sph.SR;
     if (u * u + w * w > 1.1) return false;
     const n = Math.hypot(u, w), k = n > 1 ? 1 / n : 1, [la, lo] = sinv(u * k, w * k);
     lat.value = Math.round(la / D); lon.value = Math.round(lo / D); draw(); return true;
