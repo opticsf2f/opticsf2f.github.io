@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Standing waves of polarized light</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Standing waves of polarized light</h1>
+    <span class="sub">Two waves of equal strength travel in opposite directions along <i>z</i>. Depending on their polarizations, the sum is an ordinary standing wave, or a pattern in which the polarization itself changes from place to place.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="The polarization of two counter-propagating light waves and their sum over one wavelength, the field at a chosen position, and the time-averaged intensity"></canvas></div>
+    <div class="side">
+      <div class="btns">
+        <button data-c="0">lin &parallel; lin</button>
+        <button data-c="1">lin &perp; lin</button>
+        <button data-c="2">circular, same rotation</button>
+        <button data-c="3">circular, opposite rotation</button>
+      </div>
+      <div class="ctl">
+        <label class="sl" for="zp"><span>position <i>z</i>/<i>&lambda;</i> (bottom left)</span><span class="val" id="zpv"></span></label>
+        <input id="zp" type="range" min="0" max="1" step="0.0625" value="0.125">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Pause</button>
+        <button id="step">Step <i>T</i>/16</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="trav" checked> Show the two travelling waves (bottom left)</label>
+      <div class="key"><b>Top:</b> at 17 places along one wavelength, the path traced by the field in one period, coloured by its polarization: <span style="color:#5096ff">blue</span> turns anticlockwise and <span style="color:#ff4646">red</span> clockwise, seen looking along &minus;<i>z</i>; white is linear. The arrows show the field now, and the white line joins their tips.<br>
+        <b>Bottom left:</b> the field at one place, seen looking along &minus;<i>z</i>: the wave going to +<i>z</i> in cyan, the wave going to &minus;<i>z</i> in yellow, and their sum in white. <b>Bottom right:</b> the time-averaged intensity, in units of the intensity of one wave, with the polarization along the strip below it.<br>
+        The circular cases are labelled by the sense of rotation in the laboratory, seen looking along &minus;<i>z</i>, as for <i>&sigma;</i><sup>+</sup> and <i>&sigma;</i><sup>&minus;</sup> light in laser cooling. Because the two waves travel in opposite directions, the same rotation means opposite handedness.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const zp = $('zp'), play = $('play'), trav = $('trav');
+  const TAU = 2 * Math.PI, S2 = Math.SQRT1_2, ASP = 1.25, NP = 17;
+  // Jones vectors [[ax re, ax im], [ay re, ay im]] of the wave going to +z (a) and to -z (b), from Optics f2f, Section 4.17
+  const CASES = [
+    { a: [[0, 0], [1, 0]], b: [[0, 0], [1, 0]], name: 'parallel linear: an ordinary standing wave, eqn (4.22). The field is linear everywhere, with nodes every half wavelength.' },
+    { a: [[0, 0], [1, 0]], b: [[1, 0], [0, 0]], name: 'orthogonal linear, eqn (4.25): the intensity is the same everywhere, but the polarization goes linear at 45&deg;, circular, linear at &minus;45&deg;, circular the other way, changing every eighth of a wavelength.' },
+    { a: [[S2, 0], [0, S2]], b: [[S2, 0], [0, S2]], name: 'circular, same rotation: the field is circular everywhere, with a standing-wave envelope and nodes every half wavelength.' },
+    { a: [[S2, 0], [0, S2]], b: [[S2, 0], [0, -S2]], name: 'circular, opposite rotation: the field is linear everywhere, and the intensity is uniform, but the direction of the field turns with <i>z</i>, through a half turn every half wavelength: a twisted standing wave.' }];
+  let W = 860, H = 690, t = 0, cs = 0, playing = true, last = 0;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+  // complex Jones vector of the sum at z: a e^{ikz} + b e^{-ikz}
+  function J(z){
+    const c = CASES[cs], k = TAU * z, co = Math.cos(k), si = Math.sin(k);
+    return [0, 1].map(i => [c.a[i][0] * co - c.a[i][1] * si + c.b[i][0] * co + c.b[i][1] * si, c.a[i][0] * si + c.a[i][1] * co - c.b[i][0] * si + c.b[i][1] * co]);
+  }
+  const real = (j, t) => [j[0][0] * Math.cos(t) + j[0][1] * Math.sin(t), j[1][0] * Math.cos(t) + j[1][1] * Math.sin(t)];    // Re[j e^{-i t}]
+  function wave(v, z, dir, t){ const k = dir * TAU * z, j = [0, 1].map(i => [v[i][0] * Math.cos(k) - v[i][1] * Math.sin(k), v[i][0] * Math.sin(k) + v[i][1] * Math.cos(k)]); return real(j, t); }
+  function stokes(j){ const I = j[0][0] ** 2 + j[0][1] ** 2 + j[1][0] ** 2 + j[1][1] ** 2; const s3 = 2 * (j[0][0] * j[1][1] - j[0][1] * j[1][0]); return [I, I > 1e-9 ? s3 / I : 0]; }
+  // colour for the normalized circularity s (+1 anticlockwise = blue, -1 clockwise = red, 0 white)
+  function scol(s, a = 1){ const m = Math.abs(s), c = s > 0 ? [80, 150, 255] : [255, 70, 70]; return `rgba(${c.map(v => Math.round(255 + (v - 255) * m))},${a})`; }
+  function arrow(x0, y0, x1, y1, col, lw, hd){
+    const L = Math.hypot(x1 - x0, y1 - y0); if (L < .5) return;
+    const a = Math.atan2(y1 - y0, x1 - x0), h = Math.min(hd, L * .5);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - h * .7 * Math.cos(a), y1 - h * .7 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - .4), y1 - h * Math.sin(a - .4)); ctx.lineTo(x1 - h * Math.cos(a + .4), y1 - h * Math.sin(a + .4)); ctx.closePath(); ctx.fill();
+  }
+  function draw(){
+    const fs = Math.max(12, Math.min(16, W * .019)), z0 = +zp.value;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const TH = Math.round(H * .5);
+    // ---------- 3D view over one wavelength
+    const A = Math.min(TH * .17, W * .07), ox = W * .1, oy = TH * .55, Lz = W * .8;
+    const P = (x, y, z) => [ox + z * Lz - x * A * .45, oy - y * A + x * A * .62];
+    const ax = (a, b, c) => { const p = P(0, 0, 0), q = P(a, b, c); arrow(p[0], p[1], q[0], q[1], 'rgba(255,255,255,.5)', 1.2, 8); };
+    ax(0, 0, 1.09); ax(2.4, 0, 0); ax(0, 2.3, 0);
+    ctx.font = serif(fs); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    let q = P(2.75, 0, 0); ctx.fillText('x', q[0], q[1] + 4); q = P(0, 2.35, 0); ctx.fillText('y', q[0] + 9, q[1] + 6); q = P(0, 0, 1.11); ctx.fillText('z', q[0] + 4, q[1] + 5);
+    ctx.font = `${fs * .75}px system-ui,sans-serif`;
+    ['0', 'λ/4', 'λ/2', '3λ/4', 'λ'].forEach((s, i) => { const r = P(0, 0, i / 4); ctx.fillText(s, r[0], TH - 8); });
+    const tips = [];
+    for (let n = 0; n < NP; n++) {
+      const z = n / (NP - 1), j = J(z), [I, s] = stokes(j);
+      ctx.strokeStyle = scol(s, .55); ctx.lineWidth = 1.4; ctx.beginPath();
+      for (let i = 0; i <= 60; i++) { const e = real(j, TAU * i / 60), r = P(e[0], e[1], z); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); }
+      ctx.stroke();
+      const e = real(j, t), a = P(0, 0, z), b = P(e[0], e[1], z);
+      arrow(a[0], a[1], b[0], b[1], scol(s), Math.abs(z - z0) < 1e-6 ? 3 : 2, 8);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i <= 300; i++) { const z = i / 300, e = real(J(z), t), r = P(e[0], e[1], z); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); }
+    ctx.stroke();
+    q = P(0, 0, z0); ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.moveTo(q[0], q[1] + 4); ctx.lineTo(q[0] - 5, q[1] + 12); ctx.lineTo(q[0] + 5, q[1] + 12); ctx.closePath(); ctx.fill();
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+    ctx.fillText('The field over one wavelength', 10, fs + 4);
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, TH); ctx.lineTo(W, TH); ctx.moveTo(W * .42, TH); ctx.lineTo(W * .42, H); ctx.stroke();
+    // ---------- field at z0
+    const bh = H - TH, cx = W * .21, cy = TH + bh / 2 + fs * .7, R0 = Math.min(W * .21 - 16, bh / 2 - fs * 1.9) / 2.15;
+    const frac = (() => { let n = Math.round(z0 * 16), d = 16; while (n % 2 === 0 && d > 1) { n /= 2; d /= 2; } return n === 0 ? '0' : d === 1 ? n + 'λ' : (n === 1 ? '' : n) + 'λ/' + d; })();
+    ctx.fillText('The field at z = ' + frac, 10, TH + fs + 4);
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.moveTo(cx - R0 * 2.15, cy); ctx.lineTo(cx + R0 * 2.15, cy); ctx.moveTo(cx, cy + R0 * 2.15); ctx.lineTo(cx, cy - R0 * 2.15); ctx.stroke();
+    ctx.font = serif(fs); ctx.fillText('x', cx + R0 * 2.15 + 2, cy + 5); ctx.fillText('y', cx + 4, cy - R0 * 2.15 + 4);
+    const T = e => [cx + R0 * e[0], cy - R0 * e[1]], j0 = J(z0), [I0, s0] = stokes(j0);
+    ctx.strokeStyle = scol(s0, .8); ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 120; i++) { const r = T(real(j0, TAU * i / 120)); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); } ctx.stroke();
+    const c = CASES[cs], ea = wave(c.a, z0, 1, t), eb = wave(c.b, z0, -1, t), es = [ea[0] + eb[0], ea[1] + eb[1]];
+    if (trav.checked) { let r = T(ea); arrow(cx, cy, r[0], r[1], 'rgb(0,230,255)', 2.2, 9); r = T(eb); arrow(cx, cy, r[0], r[1], 'rgb(255,215,0)', 2.2, 9); }
+    q = T(es); arrow(cx, cy, q[0], q[1], '#fff', 3, 11);
+    // ---------- intensity against z
+    const L = W * .42 + 44, Rr = W - 16, Tp = TH + fs * 2.2, B = H - fs * 4.2, X = z => L + z * (Rr - L), Y = v => B - v / 4 * (B - Tp);
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText('Time-averaged intensity', W * .42 + 10, TH + fs + 4);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(L, Tp); ctx.lineTo(L, B); ctx.lineTo(Rr, B); ctx.stroke();
+    ctx.font = `${fs * .75}px system-ui,sans-serif`; ctx.textAlign = 'right';
+    [0, 2, 4].forEach(v => ctx.fillText(v, L - 6, Y(v) + 4));
+    ctx.textAlign = 'center'; ['0', 'λ/4', 'λ/2', '3λ/4', 'λ'].forEach((s, i) => ctx.fillText(s, X(i / 4), H - 6));
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(L, Y(2)); ctx.lineTo(Rr, Y(2)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgb(255,224,0)'; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i <= 300; i++) { const z = i / 300, v = stokes(J(z))[0] / 2 * 2; i ? ctx.lineTo(X(z), Y(v)) : ctx.moveTo(X(z), Y(v)); }
+    ctx.stroke();
+    // polarization strip
+    const sy = B + 6, sh = fs * 1.2;
+    for (let i = 0; i < Rr - L; i++) { const z = i / (Rr - L), [I, s] = stokes(J(z)); ctx.fillStyle = I < 1e-3 ? '#000' : scol(s, Math.min(1, .25 + I / 2)); ctx.fillRect(L + i, sy, 1.5, sh); }
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.strokeRect(L, sy, Rr - L, sh);
+    ctx.strokeStyle = '#ffd200'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(z0), Tp); ctx.lineTo(X(z0), sy + sh); ctx.stroke();
+    readouts(z0, I0, s0);
+  }
+  function readouts(z0, I0, s0){
+    $('zpv').textContent = z0.toFixed(4).replace(/0+$/, '').replace(/\.$/, '');
+    document.querySelectorAll('[data-c]').forEach(b => b.classList.toggle('on', +b.dataset.c === cs));
+    const kind = I0 < 1e-6 ? 'a node: no field' : Math.abs(s0) > .999 ? (s0 > 0 ? 'circular, anticlockwise' : 'circular, clockwise') : Math.abs(s0) < 1e-3 ? 'linear' : (s0 > 0 ? 'elliptical, anticlockwise' : 'elliptical, clockwise');
+    $('ro').innerHTML = `${CASES[cs].name}<br>here: ${kind}; intensity ${(I0).toFixed(2)}`;
+  }
+  function frame(ts){ if (!playing) return; if (last) { t = (t + Math.min(.1, (ts - last) / 1000) * TAU * .3) % TAU; draw(); } last = ts; requestAnimationFrame(frame); }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  $('step').addEventListener('click', () => { setPlaying(false); t = (t + TAU / 16) % TAU; draw(); });
+  document.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => { cs = +b.dataset.c; draw(); }));
+  zp.addEventListener('input', draw); trav.addEventListener('change', draw);
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 860)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(420, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>
