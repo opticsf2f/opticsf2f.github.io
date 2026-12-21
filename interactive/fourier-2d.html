@@ -98,7 +98,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const N = 512, LOG = 9, AW = 256;                         // FFT grid, and the central part of it shown as the aperture
   const TXT = {
     letters: ['Fraunhofer diffraction by letters', 'Cut a letter out of an opaque screen and shine a laser through it. Far away, or in the focal plane of a lens, the light makes the two-dimensional Fourier transform of the letter.',
-      '<b>Left:</b> the aperture, white where light gets through. <b>Right:</b> its far-field diffraction pattern, the squared modulus of its two-dimensional Fourier transform (Optics f2f, Section 6.6, eqn (6.36)), worked out here with a fast Fourier transform. The brightness goes as a power <i>&gamma;</i> of the intensity, so that the faint parts show.'],
+      '<b>Left:</b> the aperture, white where light gets through. <b>Right:</b> its far-field diffraction pattern, the squared modulus of its two-dimensional Fourier transform (Optics f2f, Section 6.6, eqn (6.36)), worked out here with a fast Fourier transform. The brightness goes as a power <i>&gamma;</i> of the intensity, so that the faint parts show. <b>Quiz:</b> match the pattern to its letter.'],
     slits: ['Two slits at any angle', 'Two long, narrow slits, each of which can be turned. Each slit spreads light out at right angles to itself; where the light from the two overlaps, it interferes.',
       '<b>Left:</b> two slits, each 20 times longer than it is wide. <b>Right:</b> the far-field pattern, the squared modulus of the two-dimensional Fourier transform. <b>Quiz:</b> as in the Code Book exercise, match the pattern to its aperture.'],
     arrays: ['Arrays of apertures', 'A regular array of identical apertures. The far-field pattern is the pattern of one aperture multiplied by the interference pattern of the array, the array theorem.',
@@ -106,7 +106,6 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   }[SET];
   $('ttl').textContent = TXT[0]; $('sub').textContent = TXT[1]; $('key').innerHTML = TXT[2];
   ['letters', 'slits', 'arrays'].forEach(g => $('g-' + g).style.display = g === SET ? '' : 'none');
-  if (SET === 'letters') $('quiz').style.display = 'none';
   let W = 860, H = 480, quiz = null, PAT = null, cur = null;
   const GAIN = SET === 'letters' ? 2.5 : 1.5;
   if (SET === 'letters') { $('zm').value = 3; $('gm').value = .35; }
@@ -180,12 +179,15 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
 
   // ---------------- quiz
   const rint = n => Math.floor(Math.random() * n);
+  const QL = 'AEFHIKLMNOTVWXYZ';
   function randomCfg(){
+    if (SET === 'letters') return { kind: 'letters', text: QL[rint(QL.length)], size: .8, rot: 0, shift: 0 };
     if (SET === 'slits') { const A = [0, 45, 90, 135]; return { kind: 'slits', t1: A[rint(4)], t2: A[rint(4)], a: 6, d: [30, 50][rint(2)] }; }
     return { kind: 'arrays', shape: SHAPES[rint(5)], nx: 1 + rint(3), ny: 1 + rint(3), a: 16, d: 32 };
   }
   // patterns are unchanged by turning the aperture through 180 degrees, so treat such pairs as the same answer
-  const keyOf = c => c.kind === 'slits' ? [Math.min(c.t1, c.t2), Math.max(c.t1, c.t2), c.d].join() : [c.shape, c.nx, c.ny].join();
+  // so W, which is M turned upside down, counts as M
+  const keyOf = c => c.kind === 'letters' ? c.text.replace('W', 'M') : c.kind === 'slits' ? [Math.min(c.t1, c.t2), Math.max(c.t1, c.t2), c.d].join() : [c.shape, c.nx, c.ny].join();
   function newQuiz(){
     const opts = [], keys = new Set();
     while (opts.length < 4) { const c = randomCfg(), k = keyOf(c); if (!keys.has(k)) { keys.add(k); opts.push(c); } }
