@@ -90,11 +90,31 @@ Each wavelength makes its own pattern: the bright orders are at $\sin\theta = m\
 
 **Try:** with **Three colours** and $N = 2$, the fringes of the three colours drift apart away from the centre and blur into pastel shades. Press **$N = 10$**: each colour now has its own sharp line in every order. Switch to the **Continuous spectrum**: with two slits there is a white centre and a few coloured fringes; with ten, every order spreads out into a rainbow, and the second and third orders start to overlap. As the Code Book notes, the light is the same in both cases: whether we see fringes depends on the measurement as much as the source (Optics f2f, Chapter 8). Python code: [Code Book, Section 3.4](https://opticsf2f.github.io/Opticsf2f_CodeBook/Grating.html).
 
+## Many reflections: the Fabry–Perot
+
+In a grating the waves come from different places on the wavefront. We can also split a wave by its amplitude: a partly reflecting surface sends part of the light one way and part another, and none is thrown away. In a **Fabry–Perot** interferometer, also called an etalon or a cavity, light bounces back and forth between two parallel mirrors, each with intensity reflectivity $R$ (Optics f2f, Sections 3.10 and 3.11). Each time the light reaches the second mirror, a little leaks out. Compared with the light that went straight through, the light that has made one round trip is weaker by a factor $R$ and has picked up a round-trip phase $\varphi = 2nk\ell$. The transmitted field is a sum of phasors, each shrunk and turned from the last (eqn (3.36)):
+
+$$
+E_\mathrm{t} = E_0 T\left(1 + R\mathrm{e}^{\mathrm{i}\varphi} + R^2\mathrm{e}^{2\mathrm{i}\varphi} + \dots\right) = \frac{E_0 T}{1 - R\mathrm{e}^{\mathrm{i}\varphi}}\,,
+$$
+
+with $T = 1 - R$. Head to tail, the phasors make a spiral. The transmitted intensity is (eqn (3.37))
+
+$$
+\frac{I_\mathrm{t}}{I_0} = \frac{1}{1 + (4\mathcal{F}^2/\pi^2)\sin^2(\varphi/2)}\,, \qquad \mathcal{F} = \frac{\pi\sqrt{R}}{1 - R}\,,
+$$
+
+where $\mathcal{F}$ is the **finesse**. On resonance, when the round trip is a whole number of wavelengths, all the light gets through, however good the mirrors. The peaks repeat every $2\pi$ in $\varphi$, and their width is $1/\mathcal{F}$ of that spacing.
+
+<iframe src="fabry-perot.html" title="A Fabry-Perot: the transmission against round-trip phase, and the phasors of successive round trips added head to tail" style="width:100%; height:900px; border:0"></iframe>
+
+**Try:** press **On resonance**: the phasors all point the same way, and although each is small, there are many of them, and they add up to exactly 1. Now move the phase a little off resonance: the phasors curl round into a spiral, and the sum collapses. Press **Half way**: the phasors alternate in direction and nearly cancel. Compare **$R = 0.1$** and **$R = 0.8$**: with weak mirrors there are only a few phasors and the transmission varies gently, like the fringes of a thin film; with good mirrors there are many phasors, the spiral winds up after a tiny change of phase, and the peaks become sharp. This is why a Fabry–Perot can measure wavelengths, or hold a laser's frequency, so precisely. Press **Play** to sweep the phase, as by moving one mirror or tuning the wavelength.
+
 ## Thin films
 
 ### Anti-reflection coatings
 
-A thin layer on a surface gives two reflections, one from each side of the layer, and the two reflected waves interfere (Optics f2f, Example 3.6 and Fig. 3.22). The reflection at each surface is given by the Fresnel coefficients of [Chapter 2](chapter02.md). If the light that goes through the layer and back is delayed by half a wavelength, the two reflections arrive out of step and cancel. For a layer of index $n_1$ and thickness $\ell$ on a substrate of index $n_2$, the reflection vanishes when the layer is a quarter wave thick, $n_1\ell = \lambda/4$ (or $3\lambda/4$, $5\lambda/4$, …), and its index is
+A thin layer on a surface is a Fabry–Perot with weakly reflecting surfaces. To a good approximation it gives two reflections, one from each side of the layer, and the two reflected waves interfere (Optics f2f, Example 3.6 and Fig. 3.22). The reflection at each surface is given by the Fresnel coefficients of [Chapter 2](chapter02.md). If the light that goes through the layer and back is delayed by half a wavelength, the two reflections arrive out of step and cancel. For a layer of index $n_1$ and thickness $\ell$ on a substrate of index $n_2$, the reflection vanishes when the layer is a quarter wave thick, $n_1\ell = \lambda/4$ (or $3\lambda/4$, $5\lambda/4$, …), and its index is
 
 $$
 n_1 = \sqrt{n_0 n_2}

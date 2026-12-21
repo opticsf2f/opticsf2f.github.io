@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fabry–Perot: a spiral of phasors</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>The Fabry&ndash;Perot: a spiral of phasors</h1>
+    <span class="sub">Light bounces back and forth between two partly reflecting mirrors. Each round trip, a little leaks out, weaker by a factor <i>R</i> and turned by the round-trip phase <i>&phi;</i>. Added head to tail, these phasors make a spiral; where it ends is the transmitted field.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="The transmission of a Fabry-Perot against round-trip phase, the phasors of successive round trips added head to tail, and a sketch of the light bouncing between the mirrors"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="rr"><span>mirror reflectivity <i>R</i></span><span class="val" id="rrv"></span></label>
+        <input id="rr" type="range" min="0.05" max="0.97" step="0.01" value="0.8">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="ph"><span>round-trip phase <i>&phi;</i>/2&pi;</span><span class="val" id="phv"></span></label>
+        <input id="ph" type="range" min="-0.5" max="1.5" step="0.001" value="0.03">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button id="res">On resonance</button>
+        <button id="half">Half way</button>
+        <button id="r1"><i>R</i> = 0.1</button>
+        <button id="r8"><i>R</i> = 0.8</button>
+      </div>
+      <div class="key"><b>Top:</b> the transmitted intensity <i>I</i><sub>t</sub>/<i>I</i><sub>0</sub> against the round-trip phase <i>&phi;</i> = 2<i>nk&ell;</i> (eqn (3.37)); the dot is the phase chosen.<br>
+        <b>Bottom left:</b> the field transmitted after 0, 1, 2, &hellip; round trips, <i>T</i>, <i>TR</i>e<sup>i<i>&phi;</i></sup>, <i>TR</i><sup>2</sup>e<sup>2i<i>&phi;</i></sup>, &hellip; with <i>T</i> = 1 &minus; <i>R</i> (eqn (3.36)), added head to tail. The first ten are coloured, the rest grey; the white arrow is their sum. The dashed circle has radius 1, the field on resonance.<br>
+        <b>Bottom right:</b> the light bouncing between the mirrors, drawn at an angle so that the passes can be seen. Each beam leaving on the right has the colour of its phasor.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const rr = $('rr'), ph = $('ph'), play = $('play');
+  const TAU = 2 * Math.PI, ASP = 1.25, P0 = -.5, P1 = 1.5;
+  const PAL = ['#ff3c3c', '#ff8200', '#ffc800', '#fff078', '#00e6ff', '#50a0ff', '#3c50ff', '#9a5aff', '#dc50ff', '#ff46be'];
+  const colour = n => n < 10 ? PAL[n] : 'rgba(200,200,200,.6)';
+  let W = 860, H = 690, playing = false, last = 0;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+  const trans = (R, p) => 1 / (1 + 4 * R / (1 - R) ** 2 * Math.sin(p / 2) ** 2);
+
+  function arrow(x0, y0, x1, y1, col, lw, hd){
+    const L = Math.hypot(x1 - x0, y1 - y0); if (L < .3) return;
+    const a = Math.atan2(y1 - y0, x1 - x0), h = Math.min(hd, L * .45);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - h * .7 * Math.cos(a), y1 - h * .7 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - .4), y1 - h * Math.sin(a - .4)); ctx.lineTo(x1 - h * Math.cos(a + .4), y1 - h * Math.sin(a + .4)); ctx.closePath(); ctx.fill();
+  }
+
+  function draw(){
+    const R = +rr.value, T = 1 - R, f = +ph.value, p = TAU * f, fs = Math.max(12, Math.min(16, W * .019));
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // ---- transmission against phase
+    const PH = Math.round(H * .4), L = 46, Rm = 14, Tp = 14, B = PH - 34;
+    const X = u => L + (u - P0) / (P1 - P0) * (W - L - Rm), Y = v => B - v * (B - Tp - 8);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, Tp); ctx.lineTo(L, B); ctx.lineTo(W - Rm, B); ctx.stroke();
+    ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    for (let u = -.5; u <= 1.5 + 1e-9; u += .5) { ctx.beginPath(); ctx.moveTo(X(u), B); ctx.lineTo(X(u), B + 5); ctx.stroke(); ctx.fillText((u < 0 ? '−' : '') + Math.abs(u), X(u), B + fs + 3); }
+    ctx.textAlign = 'right'; ctx.fillText('1', L - 6, Y(1) + 4); ctx.fillText('0', L - 6, Y(0) + 4);
+    ctx.font = serif(fs); ctx.textAlign = 'left'; ctx.fillText('I', L + 8, Tp + 10); ctx.font = serif(fs * .7, ''); ctx.fillText('t', L + 8 + fs * .35, Tp + 14);
+    ctx.font = serif(fs); ctx.fillText('/ I', L + 8 + fs * .75, Tp + 10); ctx.font = serif(fs * .7, ''); ctx.fillText('0', L + 8 + fs * 1.85, Tp + 14);
+    ctx.font = serif(fs); ctx.textAlign = 'right'; ctx.fillText('φ / 2π', W - Rm, B - 8);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 1600; i++) { const u = P0 + (P1 - P0) * i / 1600, v = trans(R, TAU * u); i ? ctx.lineTo(X(u), Y(v)) : ctx.moveTo(X(u), Y(v)); }
+    ctx.stroke();
+    const It = trans(R, p);
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(f), B); ctx.lineTo(X(f), Tp); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(f), Y(It), 5.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.moveTo(0, PH); ctx.lineTo(W, PH); ctx.stroke();
+    // ---- phasor spiral
+    const top = PH + 8, hh = H - top - 8, pw = Math.round(W * .52);
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText('Round trips added head to tail', 10, top + fs);
+    ctx.fillText('Between the mirrors', pw + 10, top + fs);
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.moveTo(pw, PH); ctx.lineTo(pw, H); ctx.stroke();
+    const sc = Math.min(pw * .62, (hh - 2 * fs) * .47), ox = pw * .22, oy = top + fs + (hh - fs) / 2;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, PH, pw, H - PH); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(ox - sc * .2, oy); ctx.lineTo(ox + sc * 1.15, oy); ctx.stroke();
+    ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(ox, oy, sc, -Math.PI / 2, Math.PI / 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = serif(fs * .85); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('Re', ox + sc * 1.15 + 3, oy + 4);
+    let x = 0, y = 0, n = 0, amp = T;
+    const pts = [];
+    while (n < 600 && (amp > 2e-4 || n < 10)) { const a = n * p, nx = x + amp * Math.cos(a), ny = y + amp * Math.sin(a); pts.push([x, y, nx, ny, n]); x = nx; y = ny; amp *= R; n++; }
+    for (let k = pts.length - 1; k >= 0; k--) {         // draw the later, smaller ones first, so the coloured ones sit on top
+      const [x0, y0, x1, y1, m] = pts[k];
+      arrow(ox + sc * x0, oy - sc * y0, ox + sc * x1, oy - sc * y1, colour(m), m < 10 ? 2.6 : 1.2, m < 10 ? 10 : 4);
+    }
+    arrow(ox, oy, ox + sc * x, oy - sc * y, '#fff', 3.2, 12);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, TAU); ctx.fill();
+    ctx.restore();
+    // ---- the light between the mirrors
+    const mx0 = pw + (W - pw) * .28, mx1 = pw + (W - pw) * .62, my0 = top + fs * 2.2, my1 = H - 14, mh = my1 - my0;
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(mx0 - 3, my0, 6, mh); ctx.fillRect(mx1 - 3, my0, 6, mh);
+    const NB = 12, dy = mh / (2 * NB + 2), y0 = my0 + dy * .8;
+    // incoming beam
+    ctx.strokeStyle = 'rgba(255,224,0,.95)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(pw + 10, y0 - dy * 1.1); ctx.lineTo(mx0, y0); ctx.stroke();
+    let yy = y0, a = 1;
+    for (let k = 0; k < NB; k++) {
+      // forward pass to the right mirror, then a transmitted beam
+      const y1 = yy + dy;
+      ctx.strokeStyle = `rgba(255,224,0,${(.25 + .7 * a).toFixed(3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx0, yy); ctx.lineTo(mx1, y1); ctx.stroke();
+      ctx.globalAlpha = Math.max(.12, a); ctx.strokeStyle = colour(k); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(mx1, y1); ctx.lineTo(W - 10, y1 + (W - 10 - mx1) / (mx1 - mx0) * dy); ctx.stroke(); ctx.globalAlpha = 1;
+      // back pass to the left mirror
+      a *= R; const y2 = y1 + dy;
+      if (k < NB - 1) { ctx.strokeStyle = `rgba(255,224,0,${(.25 + .7 * Math.sqrt(a)).toFixed(3)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(mx1, y1); ctx.lineTo(mx0, y2); ctx.stroke(); }
+      yy = y2;
+    }
+    ctx.font = serif(fs * .9); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    ctx.fillText('R', mx0, my0 - 4); ctx.fillText('R', mx1, my0 - 4);
+    readouts(R, f, It, x, y, n);
+  }
+  function readouts(R, f, It, x, y, n){
+    const F = Math.PI * Math.sqrt(R) / (1 - R);
+    $('rrv').textContent = R.toFixed(2); $('phv').textContent = (f < 0 ? '−' : '') + Math.abs(f).toFixed(3);
+    $('ro').innerHTML = `transmission <i>I</i><sub>t</sub>/<i>I</i><sub>0</sub> = ${It.toFixed(3)}; the sum has length ${Math.hypot(x, y).toFixed(3)}<br>` +
+      `finesse <i>F</i> = &pi;&radic;<i>R</i>/(1 &minus; <i>R</i>) = ${F.toFixed(1)} (eqn (3.38)): the peaks are 1/<i>F</i> = ${(1 / F).toFixed(3)} of their spacing wide<br>` +
+      `the leaking field falls by a factor e after &minus;1/ln&thinsp;<i>R</i> = ${(-1 / Math.log(R)).toFixed(1)} round trips (about <i>F</i>/&pi; for <i>R</i> near 1)`;
+  }
+  function frame(ts){
+    if (!playing) return;
+    if (last) { let v = +ph.value + Math.min(.1, (ts - last) / 1000) * .06; if (v > P1) v = P0; ph.value = v; draw(); }
+    last = ts; requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  const go = v => { setPlaying(false); ph.value = v; draw(); };
+  $('res').addEventListener('click', () => go(0)); $('half').addEventListener('click', () => go(.5));
+  $('r1').addEventListener('click', () => { rr.value = .1; draw(); }); $('r8').addEventListener('click', () => { rr.value = .8; draw(); });
+  [rr, ph].forEach(e => e.addEventListener('input', draw));
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 860)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(420, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout();
+})();
+</script>
+</body>
+</html>
