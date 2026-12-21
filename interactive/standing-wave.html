@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Standing wave</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A standing wave</h1>
+    <span class="sub">Two waves of the same wavelength travel in opposite directions. Their sum does not travel: it oscillates in place, with fixed nodes half a wavelength apart.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="Two counter-propagating waves and their sum, a standing wave, with the field and intensity shown as colour strips"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="rr"><span>amplitude of the left-going wave, <i>r</i></span><span class="val" id="rrv"></span></label>
+        <input id="rr" type="range" min="0" max="1" step="0.01" value="1">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button id="step">Step <i>T</i>/20</button>
+        <button id="full"><i>r</i> = 1</button>
+        <button id="half"><i>r</i> = 0.5</button>
+        <button id="none"><i>r</i> = 0</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="two" checked> The two travelling waves</label>
+      <label class="tg"><input type="checkbox" id="strobe"> Stroboscope: the sum at 10 times in one period</label>
+      <div class="key"><b style="color:#00869E">Cyan:</b> the wave travelling to the right, cos(<i>kx</i> &minus; <i>&omega;t</i>). <b style="color:#9A7A00">Yellow:</b> the wave travelling to the left, <i>r</i>&thinsp;cos(<i>kx</i> + <i>&omega;t</i>). <b>White:</b> their sum; the grey band is its envelope.<br>
+        <b>Strips:</b> the sum as a colour map, <span class="sw" style="background:#f00"></span>&gt; 0 <span class="sw" style="background:#00f"></span>&lt; 0, and below it the time-averaged intensity. Distances in wavelengths. Compare Optics f2f, Section 3.4.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const rr = $('rr'), play = $('play'), twoB = $('two'), stB = $('strobe');
+  const CYAN = '#00FFFF', YELLOW = '#FFE000', TAU = 2 * Math.PI, XR = 2, ASP = 1.9;
+  let W = 860, H = 450, tau = 0, playing = false, last = 0;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+
+  function draw(){
+    const r = +rr.value, fs = Math.max(12, Math.min(16, W * .019));
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const PH = H * .66, L = 14, R = W - 14, X = x => L + (x + XR) / (2 * XR) * (R - L);
+    const yc = PH / 2 + 6, A = (PH - 30) / 4.4, Y = v => yc - v * A, M = 600;
+    const xs = Array.from({ length: M + 1 }, (_, i) => -XR + 2 * XR * i / M);
+    const env = x => Math.sqrt(1 + r * r + 2 * r * Math.cos(2 * TAU * x));
+    // envelope
+    ctx.fillStyle = 'rgba(255,255,255,.13)'; ctx.beginPath();
+    xs.forEach((x, i) => i ? ctx.lineTo(X(x), Y(env(x))) : ctx.moveTo(X(x), Y(env(x))));
+    for (let i = M; i >= 0; i--) ctx.lineTo(X(xs[i]), Y(-env(xs[i])));
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, yc); ctx.lineTo(R, yc); ctx.stroke();
+    // ticks at whole and half wavelengths
+    ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.textAlign = 'center';
+    for (let x = -XR; x <= XR + 1e-9; x += .5) { ctx.beginPath(); ctx.moveTo(X(x), yc - 4); ctx.lineTo(X(x), yc + 4); ctx.stroke(); }
+    for (let x = -XR; x <= XR; x += 1) ctx.fillText((x < 0 ? '−' : '') + Math.abs(x), X(x), PH - 6);
+    const line = (f, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); xs.forEach((x, i) => i ? ctx.lineTo(X(x), Y(f(x))) : ctx.moveTo(X(x), Y(f(x)))); ctx.stroke(); };
+    if (stB.checked) for (let k = 0; k < 10; k++) { const t = TAU * k / 10; line(x => Math.cos(TAU * x - t) + r * Math.cos(TAU * x + t), 'rgba(255,255,255,.28)', 1.2); }
+    if (twoB.checked) {
+      line(x => Math.cos(TAU * x - tau), CYAN, 1.8);
+      if (r > 0) line(x => r * Math.cos(TAU * x + tau), YELLOW, 1.8);
+      // direction arrows riding on a crest of each wave
+      const arr = (x0, dir, col) => { const x = X(x0), y = 14; ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x - dir * 22, y); ctx.lineTo(x, y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + dir * 8, y); ctx.lineTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.closePath(); ctx.fill(); };
+      const c1 = ((tau / TAU) % 1 + 1) % 1, c2 = ((-tau / TAU) % 1 + 1) % 1;
+      arr(-XR + .25 + c1, 1, CYAN); if (r > 0) arr(XR - .25 - (1 - c2), -1, YELLOW);
+    }
+    line(x => Math.cos(TAU * x - tau) + r * Math.cos(TAU * x + tau), '#fff', 3);
+    ctx.font = serif(fs); ctx.fillStyle = '#fff'; ctx.textAlign = 'right'; ctx.fillText('x / λ', R, PH - 6 - fs * 1.1);
+    // strips: field, then time-averaged intensity
+    const s1 = PH + 8, sh = (H - PH - 24) / 2, s2 = s1 + sh + 8;
+    for (let i = 0; i < W - 28; i++) {
+      const x = -XR + 2 * XR * (i + .5) / (W - 28), v = (Math.cos(TAU * x - tau) + r * Math.cos(TAU * x + tau)) / 2, a = Math.min(1, Math.abs(v));
+      ctx.fillStyle = v > 0 ? `rgb(${255 * a | 0},0,0)` : `rgb(0,0,${255 * a | 0})`; ctx.fillRect(L + i, s1, 1.5, sh);
+      const I = env(x) ** 2 / (1 + r) ** 2; ctx.fillStyle = `rgb(${255 * I | 0},${224 * I | 0},0)`; ctx.fillRect(L + i, s2, 1.5, sh);
+    }
+    ctx.font = `${fs * .75}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+    ctx.fillText('field', L + 4, s1 + fs * .8); ctx.fillText('intensity', L + 4, s2 + fs * .8);
+    readouts(r);
+  }
+  function readouts(r){
+    $('rrv').textContent = r.toFixed(2);
+    const tT = ((tau / TAU) % 1 + 1) % 1;
+    $('ro').innerHTML = `<i>t</i>/<i>T</i> = ${tT.toFixed(2)}<br>` + (r > 0 ? `nodes and antinodes every <i>&lambda;</i>/2; envelope from ${(1 - r).toFixed(2)} to ${(1 + r).toFixed(2)}` + (r < 1 ? `, ratio ${((1 + r) / (1 - r)).toFixed(2)}` : ', true nodes: zero field') : 'a single travelling wave: no nodes');
+  }
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau += Math.min(.1, (ts - last) / 1000) * TAU * .25;
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  $('step').addEventListener('click', () => { setPlaying(false); tau = (Math.round(tau / TAU * 20) + 1) * TAU / 20; draw(); });
+  $('full').addEventListener('click', () => { rr.value = 1; draw(); });
+  $('half').addEventListener('click', () => { rr.value = .5; draw(); });
+  $('none').addEventListener('click', () => { rr.value = 0; draw(); });
+  rr.addEventListener('input', draw); [twoB, stB].forEach(e => e.addEventListener('change', draw));
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 900)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(260, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>

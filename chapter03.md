@@ -1,5 +1,33 @@
 # Two waves: interference
 
+## Two plane waves
+
+The simplest interference is between two plane waves of the same wavelength crossing at an angle (Optics f2f, Section 3.3). Take one travelling at $+\theta$ to the $z$ axis and one at $-\theta$. Their sum is
+
+$$
+\mathcal{E} = E_0\left[\mathrm{e}^{\mathrm{i}k(x\sin\theta + z\cos\theta)} + \mathrm{e}^{\mathrm{i}k(-x\sin\theta + z\cos\theta)}\right] = 2E_0\cos(kx\sin\theta)\,\mathrm{e}^{\mathrm{i}kz\cos\theta}\,,
+$$
+
+a wave travelling along $z$ whose amplitude varies across it. The intensity, $4E_0^2\cos^2(kx\sin\theta)$, has straight fringes parallel to $z$, a distance $\lambda/(2\sin\theta)$ apart.
+
+<iframe src="two-waves.html" title="Two plane light waves crossing at an angle: each wave, the summed field and the intensity fringes" style="width:100%; height:800px; border:0"></iframe>
+
+**Try:** look at **Wave 1** and **Wave 2** on their own, then their **Sum**: the field still travels along $z$, but between the bright bands it cancels. **Sum: intensity** shows the fringes that a camera would record. Make $\theta$ larger: the fringes get closer together. Python code: [Code Book, Section 3.2](https://opticsf2f.github.io/Opticsf2f_CodeBook/PlaneWavesN.html).
+
+## Standing waves
+
+Two waves travelling in opposite directions, for example a wave and its reflection from a mirror, make a **standing wave** (Section 3.4):
+
+$$
+\cos(kx - \omega t) + \cos(kx + \omega t) = 2\cos kx\,\cos\omega t\,.
+$$
+
+The pattern no longer travels. At the nodes, half a wavelength apart, the field is always zero; in between, it oscillates up and down in place.
+
+<iframe src="standing-wave.html" title="Two counter-propagating waves and their sum, a standing wave" style="width:100%; height:700px; border:0"></iframe>
+
+**Try:** follow a crest of the cyan wave and of the yellow wave as they move apart; the white sum just rises and falls. Turn on the **Stroboscope** to see the envelope fill in, as in the snapshots of the Code Book. Now make the left-going wave weaker, as for a partial reflection: the nodes fill in and part of the wave travels, but the intensity still varies with a period of $\lambda/2$. We shall see this again in front of the high-reflection coating, below. Python code: [Code Book, Section 3.1](https://opticsf2f.github.io/Opticsf2f_CodeBook/StandingWave.html).
+
 ## Two sources in a ripple tank
 
 The sum of two waves is easiest to see on water (Optics f2f, Section 3.1 and Fig. 3.1). Two dippers bob up and down together, each sending out circular waves. Where the two waves arrive in step, crest on crest, they add and the water moves strongly. Where they arrive out of step, crest on trough, they cancel and the water stays still. Cancellation happens where the distances to the two sources, $r_1$ and $r_2$, differ by a half-integer number of wavelengths,
@@ -13,6 +41,14 @@ which are hyperbolae fanning out from between the sources.
 <iframe src="ripple-tank.html" title="A simulated ripple tank with two oscillating sources: separation, wavelength and phase can be changed" style="width:100%; height:700px; border:0"></iframe>
 
 **Try:** look along the lines of still water fanning out from between the sources, and turn on **Mark where the waves cancel** to check them against the formula. Increase the separation $d$: more lines appear, closer together. Bring the sources closer than one wavelength: only one pair of lines is left, and as $d$ falls to $\lambda/2$ they swing round towards the line through the sources and disappear. Set the phase difference to $180^\circ$: the line straight ahead becomes one of cancellation. Turn on **Time average**: this shows the mean of the squared height, with dark lines where the water stays still. For light, whose oscillations are far too fast to follow, this time average is all we can see.
+
+## Two curved waves of light
+
+The ripple tank shows two sources on water. For light, the waves from two point sources a distance $2D$ apart overlap in the same way (Section 3.5). At a point $\boldsymbol{r}$, the two waves have travelled distances $r_1$ and $r_2$, and the intensity depends on the difference $r_1 - r_2$: the bright fringes lie on the hyperbolae $r_1 - r_2 = m\lambda$. Far from the sources they become straight lines fanning out at angles $\sin\theta = m\lambda/2D$. This is the basis of Young's double-slit experiment (Section 3.6).
+
+<iframe src="two-waves.html?mode=curved" title="Two curved light waves from point sources: each wave, the summed field and the intensity fringes" style="width:100%; height:800px; border:0"></iframe>
+
+**Try:** show **Sum: intensity** and move the sources apart: more fringes appear, and they get closer together. Bring the sources closer than one wavelength: only the central bright fringe is left. Python code: [Code Book, Section 3.3](https://opticsf2f.github.io/Opticsf2f_CodeBook/CurvedWaves.html).
 
 ## Adding waves with phasors: a tide-predicting machine
 
@@ -57,6 +93,14 @@ $$
 
 **Try:** start at the **Principal maximum**: all the phasors point the same way, so they add to $N$, and the intensity is $N^2$. Move along $x$: the phasors fan out, like the hands of a clock turning at different rates. At the **First zero** they are spread evenly round the circle, $\delta = 2\pi/N$, and add to nothing; head to tail, they close into a polygon. Between the zeros the phasors only partly cancel, giving the small **subsidiary maxima**: there are $N - 2$ of them between neighbouring principal maxima. Keep going to $x = \lambda z/d$, where $\delta = 2\pi$ and all the phasors line up again: the next principal maximum. Now increase $N$: the principal maxima stay where they are but get narrower, because the first zero, at $x = \lambda z/(Nd)$, moves in. This is why a grating with many lines separates nearby wavelengths so well.
 
+## A grating with coloured light
+
+Each wavelength makes its own pattern: the bright orders are at $\sin\theta = m\lambda/d$, so red light is spread out more than blue (Section 3.9). Different colours do not interfere with each other, so for light of several colours we add the intensity patterns of the colours. With two slits the broad fringes of the different colours overlap, and away from the centre they wash out. With many slits each colour's line is narrow, a fraction $1/N$ of the spacing between orders, and the colours separate: the grating has become a spectrometer. In first order it can separate wavelengths that differ by $\Delta\lambda = \lambda/N$.
+
+<iframe src="grating-colour.html" title="The far-field pattern of N slits lit by three colours or by white light" style="width:100%; height:820px; border:0"></iframe>
+
+**Try:** with **Three colours** and $N = 2$, the fringes of the three colours drift apart away from the centre and blur into pastel shades. Press **$N = 10$**: each colour now has its own sharp line in every order. Switch to the **Continuous spectrum**: with two slits there is a white centre and a few coloured fringes; with ten, every order spreads out into a rainbow, and the second and third orders start to overlap. As the Code Book notes, the light is the same in both cases: whether we see fringes depends on the measurement as much as the source (Optics f2f, Chapter 8). Python code: [Code Book, Section 3.4](https://opticsf2f.github.io/Opticsf2f_CodeBook/Grating.html).
+
 ## High-reflection coatings
 
 A single layer reflects only a little: a quarter-wave layer of high index on glass reflects about a third of the light. To make a mirror we use many layers, alternating between a high index $n_\mathrm{h}$ and a low index $n_\mathrm{l}$, each a quarter of a wavelength thick at the design wavelength $\lambda_0$. Every surface reflects a little, and, as for the many slits above, the reflections arrive in step: the light that crosses a layer and comes back has gone an extra half wavelength, and the reflections at a low-to-high and a high-to-low surface have opposite signs, so the two half-turns of phase make a whole turn. With $N$ bilayers on glass of index $n_\mathrm{g}$, the reflectivity at $\lambda_0$ is
@@ -74,3 +118,8 @@ which approaches 100% as $N$ grows. The same idea, a periodic stack of layers, i
 ## Python code
 
 The Python code for this chapter is in the [Code Book, Chapter 3](https://opticsf2f.github.io/Opticsf2f_CodeBook/Chapter3.html).
+
+- [3.1 Standing wave](https://opticsf2f.github.io/Opticsf2f_CodeBook/StandingWave.html)
+- [3.2 Plane wave interference](https://opticsf2f.github.io/Opticsf2f_CodeBook/PlaneWavesN.html)
+- [3.3 Curved waves interference](https://opticsf2f.github.io/Opticsf2f_CodeBook/CurvedWaves.html)
+- [3.4 Diffraction grating: $N$-slit interference](https://opticsf2f.github.io/Opticsf2f_CodeBook/Grating.html)

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A grating with coloured light</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A grating with coloured light</h1>
+    <span class="sub">Light of several colours falls on <i>N</i> slits. Each colour makes its own interference pattern, with the bright orders at sin&thinsp;<i>&theta;</i> = <i>m&lambda;</i>/<i>d</i>: red is spread out more than blue. With two slits the patterns overlap and wash out; with many slits each colour gets its own sharp line.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="The far-field pattern of N slits lit by three colours or by white light, as a coloured image with the red, green and blue intensities plotted below"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="ns"><span>number of slits <i>N</i></span><span class="val" id="nsv"></span></label>
+        <input id="ns" type="range" min="1" max="20" step="1" value="2">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="disc">Three colours</button>
+        <button id="cont">Continuous spectrum</button>
+        <button id="n2"><i>N</i> = 2</button>
+        <button id="n10"><i>N</i> = 10</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="env" checked> Slits of finite width (single-slit envelope)</label>
+      <div class="key"><b>Top:</b> the pattern on a distant screen, as the eye would see it. <b>Bottom:</b> the red, green and blue parts of that light along the screen. Position in units of <i>&lambda;</i><sub>g</sub><i>z</i>/<i>d</i>, where <i>&lambda;</i><sub>g</sub> = 530&nbsp;nm: the first-order green line is at 1.<br>
+        <b>Three colours:</b> 650, 530 and 440&nbsp;nm, of equal strength. <b>Continuous spectrum:</b> white light, 400&ndash;700&nbsp;nm. Each wavelength's pattern is eqn (3.30) of Optics f2f, here with slits one fifth as wide as their spacing; the patterns are added as intensities, because different colours do not interfere with each other.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const ns = $('ns'), envB = $('env');
+  const XR = 2.6, LG = 530, AD = .2, ASP = 1.6;
+  let W = 860, H = 540, spectrum = 'disc';
+  // wavelength (nm) to linear RGB, a smooth approximation to the colours of the spectrum
+  function wlRGB(l){
+    const g = (x, mu, s1, s2) => Math.exp(-.5 * ((x - mu) / (x < mu ? s1 : s2)) ** 2);
+    const X = 1.056 * g(l, 599.8, 37.9, 31) + .362 * g(l, 442, 16, 26.7) - .065 * g(l, 501.1, 20.4, 26.2);
+    const Y = .821 * g(l, 568.8, 46.9, 40.5) + .286 * g(l, 530.9, 16.3, 31.1);
+    const Z = 1.217 * g(l, 437, 11.8, 36) + .681 * g(l, 459, 26, 13.8);
+    return [Math.max(0, 3.2406 * X - 1.5372 * Y - .4986 * Z), Math.max(0, -.9689 * X + 1.8758 * Y + .0415 * Z), Math.max(0, .0557 * X - .204 * Y + 1.057 * Z)];
+  }
+  const LINES = { disc: [[650, [1, 0, 0]], [530, [0, 1, 0]], [440, [0, 0, 1]]], cont: [] };
+  { const raw = []; for (let l = 400; l <= 700; l += 2.5) raw.push([l, wlRGB(l)]);
+    const sum = [0, 0, 0]; raw.forEach(([, c]) => c.forEach((v, k) => sum[k] += v));
+    LINES.cont = raw.map(([l, c]) => [l, c.map((v, k) => v / sum[k])]); }      // scaled so that the whole spectrum adds up to white
+  function pattern(N, u, lam){                                  // u in units of lambda_g z / d
+    const q = u * LG / lam, d = Math.PI * q;                     // half the phase step between slits
+    let I = Math.abs(Math.sin(d)) < 1e-9 ? 1 : (Math.sin(N * d) / (N * Math.sin(d))) ** 2;
+    if (envB.checked) { const b = Math.PI * AD * q; I *= Math.abs(b) < 1e-9 ? 1 : (Math.sin(b) / b) ** 2; }
+    return I;
+  }
+  function draw(){
+    const N = +ns.value, fs = Math.max(12, Math.min(16, W * .019));
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const L = 44, R = W - 14, X = u => L + (u + XR) / (2 * XR) * (R - L), M = Math.round(R - L);
+    const lines = LINES[spectrum], disc = spectrum === 'disc', rgb = [];
+    for (let i = 0; i <= M; i++) {
+      const u = -XR + 2 * XR * i / M, c = [0, 0, 0];
+      for (const [l, w] of lines) { const I = pattern(N, u, l); c[0] += w[0] * I; c[1] += w[1] * I; c[2] += w[2] * I; }
+      rgb.push(c);
+    }
+    // image: a band, with a gamma so that faint orders still show
+    const IH = H * .36, top = 8;
+    for (let i = 0; i <= M; i++) { const c = rgb[i].map(v => 255 * Math.pow(Math.min(1, v), .5) | 0); ctx.fillStyle = `rgb(${c})`; ctx.fillRect(L + i, top, 1.5, IH); }
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; ctx.strokeRect(L, top, R - L, IH);
+    // intensity plots of the three channels
+    const T = top + IH + 18, B = H - 30 - fs, Y = v => B - v * (B - T - 6);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+    ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    for (let u = -2; u <= 2; u++) { ctx.beginPath(); ctx.moveTo(X(u), B); ctx.lineTo(X(u), B + 5); ctx.stroke(); ctx.fillText((u < 0 ? '−' : '') + Math.abs(u), X(u), B + fs + 3); }
+    ctx.textAlign = 'right'; ctx.fillText('1', L - 6, Y(1) + 4); ctx.fillText('0', L - 6, Y(0) + 4);
+    ctx.textAlign = 'center'; ctx.fillText('position on the screen', (L + R) / 2, B + 2 * fs + 6);
+    const peak = disc ? 1 : Math.max(...rgb.map(c => Math.max(...c)));
+    ['rgb(255,70,70)', 'rgb(60,220,60)', 'rgb(90,130,255)'].forEach((col, k) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.globalCompositeOperation = 'lighter'; ctx.beginPath();
+      rgb.forEach((c, i) => { const y = Y(c[k] / peak); i ? ctx.lineTo(L + i, y) : ctx.moveTo(L + i, y); }); ctx.stroke();
+    });
+    ctx.globalCompositeOperation = 'source-over';
+    readouts(N);
+  }
+  function readouts(N){
+    $('nsv').textContent = N;
+    $('disc').classList.toggle('on', spectrum === 'disc'); $('cont').classList.toggle('on', spectrum === 'cont');
+    const res = N * 1;                                          // resolving power in first order
+    $('ro').innerHTML = `width of each line: first zeros at &plusmn;1/<i>N</i> = &plusmn;${(1 / N).toFixed(2)} from its centre<br>` +
+      `first-order lines: red at ${(650 / LG).toFixed(2)}, green at 1.00, blue at ${(440 / LG).toFixed(2)}<br>` +
+      `resolving power in first order <i>&lambda;</i>/&Delta;<i>&lambda;</i> = <i>N</i> = ${res}: about ${(530 / res).toFixed(0)}&nbsp;nm at 530&nbsp;nm`;
+  }
+  $('disc').addEventListener('click', () => { spectrum = 'disc'; draw(); });
+  $('cont').addEventListener('click', () => { spectrum = 'cont'; draw(); });
+  $('n2').addEventListener('click', () => { ns.value = 2; draw(); });
+  $('n10').addEventListener('click', () => { ns.value = 10; draw(); });
+  ns.addEventListener('input', draw); envB.addEventListener('change', draw);
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 900)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(300, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout();
+})();
+</script>
+</body>
+</html>

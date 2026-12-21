@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two waves: interference of light</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Two waves of light: interference</h1>
+    <span class="sub">Two waves of the same wavelength overlap. Where they arrive in step the field is large; where they arrive out of step it cancels. The intensity, which is what we see, shows fringes.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="The field or intensity of two interfering light waves, plane or curved"></canvas></div>
+    <div class="side">
+      <div class="btns">
+        <button id="mPlane">Plane waves</button>
+        <button id="mCurved">Curved waves</button>
+      </div>
+      <div class="ctl" id="ctlTh">
+        <label class="sl" for="th"><span>angle of each wave to the <i>z</i> axis, &plusmn;<i>&theta;</i></span><span class="val" id="thv"></span></label>
+        <input id="th" type="range" min="0" max="45" step="0.5" value="15">
+      </div>
+      <div class="ctl" id="ctlD">
+        <label class="sl" for="dd"><span>source separation 2<i>D</i></span><span class="val" id="ddv"></span></label>
+        <input id="dd" type="range" min="0.25" max="4" step="0.05" value="2">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="s1">Wave 1</button>
+        <button id="s2">Wave 2</button>
+        <button id="sB">Sum: field</button>
+        <button id="sI">Sum: intensity</button>
+        <button id="play">Play</button>
+      </div>
+      <div class="key"><span class="sw" style="background:#f00"></span>Re&thinsp;<span class="m">&#x2130;</span> &gt; 0 &nbsp;<span class="sw" style="background:#00f"></span>Re&thinsp;<span class="m">&#x2130;</span> &lt; 0; the intensity |<span class="m">&#x2130;</span>|<sup>2</sup> is shown in yellow. The picture is 6&lambda; by 6&lambda;.<br>
+        <b>Plane waves:</b> two plane waves at &plusmn;<i>&theta;</i> (white arrows) give straight fringes parallel to <i>z</i>, a distance <i>&lambda;</i>/(2&thinsp;sin&thinsp;<i>&theta;</i>) apart (Optics f2f, Section 3.3).<br>
+        <b>Curved waves:</b> two point sources (white dots) a distance 2<i>D</i> apart give fringes along hyperbolae, which far away fan out at angles sin&thinsp;<i>&theta;</i> = <i>m&lambda;</i>/2<i>D</i> (Section 3.5). The fall in amplitude with distance is left out.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const th = $('th'), dd = $('dd'), play = $('play');
+  const ZL = 6, XH = 3, NP = 300, ASP = 1;
+  const off = document.createElement('canvas'); off.width = NP; off.height = NP;
+  const octx = off.getContext('2d'), img = octx.createImageData(NP, NP);
+  let W = 600, H = 600, tau = 0, playing = false, last = 0;
+  let mode = /[?&]mode=curved/.test(location.search) ? 'curved' : 'plane', show = 'B';
+  const TAU = 2 * Math.PI, serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+
+  // phase (in waves) of each wave at (z, x)
+  function phases(){
+    if (mode === 'plane') { const t = +th.value * Math.PI / 180, s = Math.sin(t), c = Math.cos(t);
+      return [(z, x) => x * s + z * c, (z, x) => -x * s + z * c]; }
+    const D = +dd.value / 2;
+    return [(z, x) => Math.hypot(z, x - D), (z, x) => Math.hypot(z, x + D)];
+  }
+  function draw(){
+    const [p1, p2] = phases(), d = img.data, f = tau / TAU, fs = Math.max(12, Math.min(16, W * .028));
+    for (let j = 0; j < NP; j++) {
+      const x = XH - (j + .5) / NP * 2 * XH;
+      for (let i = 0; i < NP; i++) {
+        const z = (i + .5) / NP * ZL, a1 = TAU * (p1(z, x) - f), a2 = TAU * (p2(z, x) - f), k = 4 * (j * NP + i);
+        if (show === 'I') { const I = ((Math.cos(a1) + Math.cos(a2)) ** 2 + (Math.sin(a1) + Math.sin(a2)) ** 2) / 4;
+          d[k] = 255 * I; d[k + 1] = 224 * I; d[k + 2] = 0; }
+        else { const v = show === '1' ? Math.cos(a1) : show === '2' ? Math.cos(a2) : (Math.cos(a1) + Math.cos(a2)) / 2, a = Math.abs(v);
+          d[k] = v > 0 ? 255 * a : 0; d[k + 1] = 0; d[k + 2] = v < 0 ? 255 * a : 0; }
+        d[k + 3] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H);
+    const s = W / ZL, X = z => z * s, Y = x => H / 2 - x * s;
+    ctx.strokeStyle = ctx.fillStyle = '#fff';
+    if (mode === 'plane') {
+      const t = +th.value * Math.PI / 180;
+      for (const [sg, n] of [[1, '1'], [-1, '2']]) if (show === 'B' || show === 'I' || show === n) {
+        const L = ZL * .42, x1 = X(L * Math.cos(t)), y1 = Y(sg * L * Math.sin(t));
+        arrow(X(0) + 6, Y(0), x1, y1);
+        ctx.font = serif(fs); ctx.textAlign = 'left'; ctx.fillText(n, x1 + 6, y1 + (sg > 0 ? -4 : 14));
+      }
+    } else {
+      const D = +dd.value / 2;
+      for (const [x, n] of [[D, '1'], [-D, '2']]) if (show === 'B' || show === 'I' || show === n) {
+        ctx.beginPath(); ctx.arc(X(0) + 5, Y(x), 5, 0, TAU); ctx.fill();
+        ctx.font = serif(fs); ctx.textAlign = 'left'; ctx.fillText(n, X(0) + 13, Y(x) + 5);
+      }
+    }
+    // axes
+    ctx.lineWidth = 1.5; arrow(14, H - 14, 14 + W * .16, H - 14); arrow(14, H - 14, 14, H - 14 - W * .16);
+    ctx.font = serif(fs); ctx.textAlign = 'center'; ctx.fillText('z', 14 + W * .16 + 10, H - 9); ctx.fillText('x', 14, H - 20 - W * .16 - 4);
+    readouts();
+  }
+  function arrow(x0, y0, x1, y1){
+    const a = Math.atan2(y1 - y0, x1 - x0), h = 10;
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - h * .7 * Math.cos(a), y1 - h * .7 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - .4), y1 - h * Math.sin(a - .4)); ctx.lineTo(x1 - h * Math.cos(a + .4), y1 - h * Math.sin(a + .4)); ctx.closePath(); ctx.fill();
+  }
+  function readouts(){
+    $('thv').textContent = (+th.value).toFixed(1) + '°'; $('ddv').innerHTML = (+dd.value).toFixed(2) + '&thinsp;<i>&lambda;</i>';
+    $('ctlTh').style.display = mode === 'plane' ? '' : 'none'; $('ctlD').style.display = mode === 'curved' ? '' : 'none';
+    $('mPlane').classList.toggle('on', mode === 'plane'); $('mCurved').classList.toggle('on', mode === 'curved');
+    for (const [id, v] of [['s1', '1'], ['s2', '2'], ['sB', 'B'], ['sI', 'I']]) $(id).classList.toggle('on', show === v);
+    if (mode === 'plane') { const sn = Math.sin(+th.value * Math.PI / 180);
+      $('ro').innerHTML = sn < 1e-6 ? 'the two waves travel together: no fringes' : `fringe spacing <i>&lambda;</i>/(2&thinsp;sin&thinsp;<i>&theta;</i>) = ${(1 / (2 * sn)).toFixed(2)}&thinsp;<i>&lambda;</i>`; }
+    else { const D2 = +dd.value, m = Math.ceil(D2 - 1e-9) - 1;      // orders with |m| < 2D/lambda reach the far field
+      $('ro').innerHTML = `bright fringes far away at sin&thinsp;<i>&theta;</i> = <i>m&lambda;</i>/2<i>D</i>: ${m === 0 ? 'only the central one' : `<i>m</i> = 0, &plusmn;1${m > 1 ? ', …, &plusmn;' + m : ''}`} (${2 * m + 1} in all)`; }
+  }
+  function frame(ts){
+    if (!playing) return;
+    if (last) tau += Math.min(.1, (ts - last) / 1000) * TAU * .5;
+    last = ts; draw(); requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  $('mPlane').addEventListener('click', () => { mode = 'plane'; draw(); layout(); });
+  $('mCurved').addEventListener('click', () => { mode = 'curved'; draw(); layout(); });
+  for (const [id, v] of [['s1', '1'], ['s2', '2'], ['sB', 'B'], ['sI', 'I']]) $(id).addEventListener('click', () => { show = v; draw(); });
+  [th, dd].forEach(e => e.addEventListener('input', draw));
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(280, Math.min(w, 560)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(260, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>
