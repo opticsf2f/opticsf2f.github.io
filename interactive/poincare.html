@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Polarization states and the Poincaré sphere</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Polarization states and the Poincar&eacute; sphere</h1>
+    <span class="sub">Any polarization is a sum of a left- and a right-circular wave. Their relative strength sets the latitude on the Poincar&eacute; sphere, and their relative phase the longitude. Drag the point on the sphere, and watch the field change.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="The left- and right-circular components of a light wave and their sum drawn along the direction of travel, the path of the field seen looking back at the source, and the state as a point on the Poincare sphere"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="lat"><span>latitude 2<i>&chi;</i></span><span class="val" id="latv"></span></label>
+        <input id="lat" type="range" min="-90" max="90" step="1" value="30">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="lon"><span>longitude 2<i>&psi;</i></span><span class="val" id="lonv"></span></label>
+        <input id="lon" type="range" min="-180" max="180" step="1" value="60">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Pause</button>
+        <button data-s="90,0">L</button>
+        <button data-s="-90,0">R</button>
+        <button data-s="0,0">H</button>
+        <button data-s="0,180">V</button>
+        <button data-s="0,-90">+45&deg;</button>
+        <button data-s="0,90">&minus;45&deg;</button>
+        <button data-s="30,60">Elliptical</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="comp" checked> Show the left- and right-circular components</label>
+      <div class="key"><b>Top:</b> the electric field along the beam at one instant, over three wavelengths: the left-circular part in blue, the right-circular part in red, and their sum in white. <b>Bottom left:</b> the field at <i>z</i> = 0 as it turns, seen looking back towards the source; the white path is the polarization ellipse. <b>Bottom right:</b> the Poincar&eacute; sphere (Optics f2f, Section 4.7 and Fig. 4.8), with eqn (4.12):
+        &#8496; = <i>E</i><sub>0</sub>[e<sup>i<i>&psi;</i></sup>cos(&pi;/4 &minus; <i>&chi;</i>) <b><i>&#1013;</i></b><sub>+</sub> + e<sup>&minus;i<i>&psi;</i></sup>sin(&pi;/4 &minus; <i>&chi;</i>) <b><i>&#1013;</i></b><sub>&minus;</sub>]. Left-circular light is at the north pole, right-circular at the south pole, and linear polarization round the equator. Drag the white point to change the state.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const lat = $('lat'), lon = $('lon'), play = $('play'), comp = $('comp');
+  const TAU = 2 * Math.PI, D = Math.PI / 180, ASP = 1.2, VL = -35 * D, VE = 18 * D;
+  const BLUE = 'rgb(80,150,255)', RED = 'rgb(255,70,70)';
+  let W = 860, H = 720, t = 0, playing = true, last = 0, sph = null, drag = false;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+
+  function state(){
+    const chi = +lat.value * D / 2, psi = +lon.value * D / 2;
+    const aL = Math.cos(Math.PI / 4 - chi), aR = Math.sin(Math.PI / 4 - chi);
+    // complex amplitudes [re, im] of the circular parts; each is a field vector (x,y) = c (1, ±i)/sqrt2
+    const cL = [aL * Math.cos(psi), aL * Math.sin(psi)], cR = [aR * Math.cos(psi), -aR * Math.sin(psi)];
+    return { cL, cR, aL, aR };
+  }
+  // real field of the circular part with amplitude c and handedness s (+1 L, -1 R) at phase th = kz - wt
+  function circ(c, s, th){
+    const re = c[0] * Math.cos(th) - c[1] * Math.sin(th), im = c[0] * Math.sin(th) + c[1] * Math.cos(th);
+    return [re / Math.SQRT2, -s * im / Math.SQRT2];                       // Re[c e^{i th}(1, s i)]/sqrt2
+  }
+  function arrow(x0, y0, x1, y1, col, lw, hd){
+    const L = Math.hypot(x1 - x0, y1 - y0); if (L < .5) return;
+    const a = Math.atan2(y1 - y0, x1 - x0), h = Math.min(hd, L * .5);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - h * .7 * Math.cos(a), y1 - h * .7 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - h * Math.cos(a - .4), y1 - h * Math.sin(a - .4)); ctx.lineTo(x1 - h * Math.cos(a + .4), y1 - h * Math.sin(a + .4)); ctx.closePath(); ctx.fill();
+  }
+  // sphere: lat/long to view coordinates (u right, w up, depth towards viewer)
+  function sview(la, lo){
+    const X = Math.cos(la) * Math.cos(lo), Y = Math.cos(la) * Math.sin(lo), Z = Math.sin(la);
+    const x1 = X * Math.cos(VL) + Y * Math.sin(VL), y1 = -X * Math.sin(VL) + Y * Math.cos(VL);
+    return [y1, -x1 * Math.sin(VE) + Z * Math.cos(VE), x1 * Math.cos(VE) + Z * Math.sin(VE)];
+  }
+  function sinv(u, w){
+    const d = Math.sqrt(Math.max(0, 1 - u * u - w * w));
+    const x1 = -w * Math.sin(VE) + d * Math.cos(VE), y1 = u, Z = w * Math.cos(VE) + d * Math.sin(VE);
+    const X = x1 * Math.cos(VL) - y1 * Math.sin(VL), Y = x1 * Math.sin(VL) + y1 * Math.cos(VL);
+    return [Math.asin(Math.max(-1, Math.min(1, Z))), Math.atan2(Y, X)];
+  }
+
+  function draw(){
+    const fs = Math.max(12, Math.min(16, W * .019)), st = state(), sc = comp.checked;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const TH = Math.round(H * .42);
+    // ---------- 3D view along the beam
+    const ZL = 3, A = Math.min(TH * .27, W * .09), ox = W * .1, oy = TH * .52, Lz = (W * .8) / ZL;
+    const P = (x, y, z) => [ox + z * Lz - x * A * .45, oy - y * A + x * A * .62];
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1;
+    let p0 = P(0, 0, -.05), p1 = P(0, 0, ZL + .1); arrow(p0[0], p0[1], p1[0], p1[1], 'rgba(255,255,255,.5)', 1.2, 8);
+    p1 = P(1.35, 0, 0); arrow(P(0, 0, 0)[0], P(0, 0, 0)[1], p1[0], p1[1], 'rgba(255,255,255,.5)', 1.2, 8);
+    p1 = P(0, 1.25, 0); arrow(P(0, 0, 0)[0], P(0, 0, 0)[1], p1[0], p1[1], 'rgba(255,255,255,.5)', 1.2, 8);
+    ctx.font = serif(fs); ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    let q = P(1.6, 0, 0); ctx.fillText('x', q[0], q[1] + 4); q = P(0, 1.3, 0); ctx.fillText('y', q[0] + 9, q[1] + 6); q = P(0, 0, ZL + .2); ctx.fillText('z', q[0] + 4, q[1] + 5);
+    for (let m = 1; m <= ZL; m++) { q = P(0, 0, m); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(q[0], q[1] - 3); ctx.lineTo(q[0], q[1] + 3); ctx.stroke(); ctx.font = `${fs * .75}px system-ui,sans-serif`; ctx.fillText(m + 'λ', q[0], TH - 8); }
+    const curve = (fn, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+      for (let i = 0; i <= 600; i++) { const z = ZL * i / 600, e = fn(TAU * z - t), r = P(e[0], e[1], z); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); } ctx.stroke(); };
+    const sum = th => { const a = circ(st.cL, 1, th), b = circ(st.cR, -1, th); return [a[0] + b[0], a[1] + b[1]]; };
+    if (sc) { curve(th => circ(st.cL, 1, th), BLUE, 1.6); curve(th => circ(st.cR, -1, th), RED, 1.6); }
+    // stalks of the sum, every eighth of a wavelength
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1;
+    for (let i = 0; i <= ZL * 8; i++) { const z = i / 8, e = sum(TAU * z - t), a = P(0, 0, z), b = P(e[0], e[1], z); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+    curve(sum, '#fff', 2.6);
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+    ctx.fillText('The field along the beam at one instant', 10, fs + 4);
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, TH); ctx.lineTo(W, TH); ctx.moveTo(W / 2, TH); ctx.lineTo(W / 2, H); ctx.stroke();
+    // ---------- transverse view at z = 0
+    const bh = H - TH, cx = W / 4, cy = TH + bh / 2 + fs * .6, R0 = Math.min(W / 4 - 20, bh / 2 - fs * 1.6) * .9;
+    ctx.fillText(W > 640 ? 'The field at z = 0, looking back at the source' : 'The field at z = 0', 10, TH + fs + 4);
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.beginPath(); ctx.moveTo(cx - R0 * 1.1, cy); ctx.lineTo(cx + R0 * 1.1, cy); ctx.moveTo(cx, cy + R0 * 1.1); ctx.lineTo(cx, cy - R0 * 1.1); ctx.stroke();
+    ctx.font = serif(fs); ctx.fillText('x', cx + R0 * 1.1 + 2, cy + 5); ctx.fillText('y', cx + 4, cy - R0 * 1.1 + 4);
+    const T = (e, s = R0) => [cx + s * e[0], cy - s * e[1]];
+    const loop = (fn, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); for (let i = 0; i <= 200; i++) { const r = T(fn(-TAU * i / 200)); i ? ctx.lineTo(r[0], r[1]) : ctx.moveTo(r[0], r[1]); } ctx.stroke(); };
+    if (sc) { ctx.setLineDash([3, 4]); loop(th => circ(st.cL, 1, th), 'rgba(80,150,255,.6)', 1.2); loop(th => circ(st.cR, -1, th), 'rgba(255,70,70,.6)', 1.2); ctx.setLineDash([]); }
+    loop(sum, '#fff', 2);
+    const eL = circ(st.cL, 1, -t), eR = circ(st.cR, -1, -t), eS = [eL[0] + eR[0], eL[1] + eR[1]];
+    if (sc) { let a = T(eL); arrow(cx, cy, a[0], a[1], BLUE, 2.2, 10); a = T(eR); const b = T(eS); arrow(a[0], a[1], b[0], b[1], RED, 2.2, 10); }
+    q = T(eS); arrow(cx, cy, q[0], q[1], '#fff', 3, 12);
+    // ---------- Poincare sphere
+    const sx = W * .75, sy = TH + bh / 2 + fs * .6, SR = Math.min(W / 4 - 30, bh / 2 - fs * 2.2);
+    sph = { sx, sy, SR };
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.fillText('The Poincaré sphere', W / 2 + 10, TH + fs + 4);
+    ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.beginPath(); ctx.arc(sx, sy, SR, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(sx, sy, SR, 0, TAU); ctx.stroke();
+    const path = (pts) => { let prev = null; for (const [la, lo] of pts) { const v = sview(la, lo), front = v[2] >= 0;
+        if (prev !== null) { ctx.strokeStyle = front ? 'rgba(255,255,255,.4)' : 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.moveTo(sx + SR * prev[0], sy - SR * prev[1]); ctx.lineTo(sx + SR * v[0], sy - SR * v[1]); ctx.stroke(); }
+        prev = v; } };
+    ctx.lineWidth = 1;
+    for (let la = -60; la <= 60; la += 30) { const pts = []; for (let i = 0; i <= 120; i++) pts.push([la * D, TAU * i / 120]); path(pts); }
+    for (let lo = 0; lo < 180; lo += 45) { const pts = []; for (let i = 0; i <= 120; i++) pts.push([-Math.PI / 2 + Math.PI * i / 120, lo * D]); path(pts);
+      const pts2 = []; for (let i = 0; i <= 120; i++) pts2.push([-Math.PI / 2 + Math.PI * i / 120, lo * D + Math.PI]); path(pts2); }
+    const lab = (la, lo, txt, dx = 0, dy = 0) => { const v = sview(la * D, lo * D); ctx.fillStyle = v[2] >= 0 ? '#fff' : 'rgba(255,255,255,.4)'; ctx.fillText(txt, sx + SR * v[0] * 1.13 + dx, sy - SR * v[1] * 1.13 + dy); };
+    ctx.textAlign = 'center'; ctx.font = `bold ${fs * .85}px system-ui,sans-serif`;
+    lab(90, 0, 'L', 0, -2); lab(-90, 0, 'R', 0, fs * .7); lab(0, 0, 'H', 0, 5); lab(0, 180, 'V', 0, 5); lab(0, -90, '+45°', 0, 5); lab(0, 90, '−45°', 0, 5);
+    const la = +lat.value * D, lo = +lon.value * D, v = sview(la, lo);
+    // the vector, with its projection on the equator plane to show the longitude
+    const ve = sview(0, lo), o = sview(Math.PI / 2, 0);
+    ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + SR * ve[0], sy - SR * ve[1]); ctx.lineTo(sx + SR * v[0], sy - SR * v[1]); ctx.stroke(); ctx.setLineDash([]);
+    arrow(sx, sy, sx + SR * v[0], sy - SR * v[1], v[2] >= 0 ? '#fff' : 'rgba(255,255,255,.5)', 2.6, 11);
+    ctx.fillStyle = '#ffd200'; ctx.beginPath(); ctx.arc(sx + SR * v[0], sy - SR * v[1], 6, 0, TAU); ctx.fill();
+    readouts(st);
+  }
+  function readouts(st){
+    $('latv').textContent = (+lat.value) + '°'; $('lonv').textContent = (+lon.value) + '°';
+    // linear components of the sum: Ex = (cL + cR)/sqrt2, Ey = i(cL - cR)/sqrt2 (complex)
+    const Ex = [(st.cL[0] + st.cR[0]) / Math.SQRT2, (st.cL[1] + st.cR[1]) / Math.SQRT2];
+    const Ey = [-(st.cL[1] - st.cR[1]) / Math.SQRT2, (st.cL[0] - st.cR[0]) / Math.SQRT2];
+    const E1 = Math.hypot(...Ex), E2 = Math.hypot(...Ey);
+    let dl = (Math.atan2(Ey[1], Ey[0]) - Math.atan2(Ex[1], Ex[0])) / D; if (E1 < 1e-6 || E2 < 1e-6) dl = 0;
+    dl = ((dl + 540) % 360) - 180;
+    const al = .5 * Math.atan2(2 * E1 * E2 * Math.cos(dl * D), E1 * E1 - E2 * E2) / D;
+    const la = +lat.value, kind = la === 90 ? 'left-circular' : la === -90 ? 'right-circular' : la === 0 ? 'linear' : la > 0 ? 'left-elliptical' : 'right-elliptical';
+    const b = Math.abs(Math.tan(la * D / 2));
+    $('ro').innerHTML = `<b>${kind}</b>${la === 0 ? ` at ${al.toFixed(0)}° to <i>x</i>` : Math.abs(la) < 90 ? `, major axis at ${al.toFixed(0)}° to <i>x</i>, axis ratio ${b.toFixed(2)}` : ''}<br>` +
+      `circular parts: |<i>E</i><sub>L</sub>| = ${st.aL.toFixed(2)}, |<i>E</i><sub>R</sub>| = ${st.aR.toFixed(2)}<br>` +
+      `linear parts: <i>E</i><sub>1</sub> = ${E1.toFixed(2)}, <i>E</i><sub>2</sub> = ${E2.toFixed(2)}, phase difference <i>&delta;</i> = ${dl.toFixed(0)}°`;
+  }
+  function frame(ts){ if (!playing) return; if (last) { t = (t + Math.min(.1, (ts - last) / 1000) * TAU * .35) % TAU; draw(); } last = ts; requestAnimationFrame(frame); }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  document.querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { const [a, c] = b.dataset.s.split(','); lat.value = a; lon.value = c; draw(); }));
+  [lat, lon].forEach(e => e.addEventListener('input', draw)); comp.addEventListener('change', draw);
+  function pick(ev){
+    if (!sph) return false; const r = cv.getBoundingClientRect(), u = (ev.clientX - r.left - sph.sx) / sph.SR, w = -(ev.clientY - r.top - sph.sy) / sph.SR;
+    if (u * u + w * w > 1.1) return false;
+    const n = Math.hypot(u, w), k = n > 1 ? 1 / n : 1, [la, lo] = sinv(u * k, w * k);
+    lat.value = Math.round(la / D); lon.value = Math.round(lo / D); draw(); return true;
+  }
+  cv.addEventListener('pointerdown', e => { if (pick(e)) { drag = true; cv.setPointerCapture(e.pointerId); e.preventDefault(); } });
+  cv.addEventListener('pointermove', e => { if (drag) pick(e); });
+  cv.addEventListener('pointerup', () => drag = false);
+  cv.style.touchAction = 'pan-y';
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 860)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(440, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout(); setPlaying(true);
+})();
+</script>
+</body>
+</html>
