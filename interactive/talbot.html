@@ -43,6 +43,10 @@
   html.embedded main > header{display:none}
   html.embedded main{padding:4px 8px}
   html.short .key{display:none}
+  .qbar{max-width:900px;margin:0 auto 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--d-purple);color:#fff;border-radius:10px;padding:8px 12px}
+  .qbar .qt{flex:1 1 260px;font-weight:600}
+  .qbar button{background:#fff;color:var(--d-purple);border-color:#fff;font-weight:600}
+  .qbar button:hover{background:var(--panel)}
 </style>
 <script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
 if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
@@ -53,6 +57,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     <h1>The Talbot carpet</h1>
     <span class="sub">Light passes through a grating of <i>N</i> slits. Without any lens, an image of the grating forms again a distance <i>z</i><sub>T</sub> = 2<i>d</i><sup>2</sup>/<i>&lambda;</i> downstream, the Talbot length, and in between the light weaves an intricate carpet.</span>
   </header>
+  <div class="qbar"><span class="qt" id="qt"></span><button id="next" style="display:none">Next question</button><button id="quiz">Start the quiz</button></div>
   <div class="wrap">
     <div class="stage"><canvas id="cv" aria-label="The light behind a grating in the plane containing the direction of travel, showing the Talbot carpet, with the intensity across the beam at a chosen distance"></canvas></div>
     <div class="side">
@@ -88,7 +93,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const cv = $('cv'), ctx = cv.getContext('2d');
   const ra = $('ra'), nn = $('nn'), zc = $('zc'), amp = $('amp');
   const ASP = 1.55, NZ = 520, NX = 500, X = 2.5;
-  let W = 860, H = 555, Z = 1, slits = [];
+  let W = 860, H = 555, Z = 1, slits = [], zExact = null;   // zExact: a quiz distance, kept exactly, until z is changed
   const off = document.createElement('canvas'); off.width = NZ; off.height = NX; const octx = off.getContext('2d');
 
   // Fresnel integrals C(u), S(u) with the pi/2 convention of eqn (5.43): a table from Simpson's rule, and the asymptotic form beyond u = 40
@@ -127,6 +132,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   function draw(){
     const fs = Math.max(12, Math.min(16, W * .019)), w = 1 / +ra.value;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    if (quiz) { drawQuiz(fs); readouts(0, 0); return; }
     const ML = 10, MT = 8, MB = fs * 2.4, PW = W * .74, mapW = PW - ML - 8, mapH = H - MT - MB;
     const PX = z => ML + 8 + z / Z * (mapW - 8), PY = x => MT + (X - x) / (2 * X) * mapH;
     ctx.imageSmoothingEnabled = true; ctx.drawImage(off, ML + 8, MT, mapW - 8, mapH);
@@ -142,7 +148,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     for (let m = 0; m <= 2 * Z + 1e-9; m++) { const z = m / 2, x = PX(z) - (m === 2 * Z ? 12 : 0), y = MT + mapH + fs;
       if (m === 0) { ctx.textAlign = 'center'; ctx.fillText('0', x, y); } else if (m % 2) zT(m === 1 ? '' : String(m), '/2', x, y); else zT(m === 2 ? '' : String(m / 2), '', x, y); }
     ctx.font = `${fs * .8}px system-ui,sans-serif`;
-    const zcut = +zc.value * Z;
+    const zcut = (zExact ?? +zc.value) * Z;
     ctx.strokeStyle = 'rgba(255,210,0,.9)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(PX(zcut), MT); ctx.lineTo(PX(zcut), MT + mapH); ctx.stroke();
     ctx.textAlign = 'right'; ctx.fillText('z  →', ML + mapW, H - 4);
     // cross-section, in units of the mean intensity behind the grating
@@ -158,17 +164,88 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   }
   function readouts(zcut, pk){
     $('rav').textContent = ra.value; $('nnv').textContent = nn.value; $('zcv').textContent = zcut.toFixed(3);
+    if (quiz) { $('zcv').textContent = '?'; $('ro').innerHTML = 'Think about what you know about the carpet. At <i>z</i><sub>T</sub> the grating is imaged again; at <i>z</i><sub>T</sub>/2 too, but shifted by half a period; in between, at simple fractions of <i>z</i><sub>T</sub>, there are several copies in each period. And the carpet is symmetric about <i>z</i><sub>T</sub>/2.'; return; }
     document.querySelectorAll('[data-z]').forEach(b => b.classList.toggle('on', +b.dataset.z === Z));
     const r = +ra.value, zT = 2 * 100 ** 2 / .633 / 1e4;
     $('ro').innerHTML = `Talbot length <i>z</i><sub>T</sub> = 2<i>d</i><sup>2</sup>/<i>&lambda;</i>: for <i>d</i> = 100&nbsp;&mu;m and <i>&lambda;</i> = 633&nbsp;nm, ${zT.toFixed(1)}&nbsp;cm<br>` +
       `peak intensity here: ${pk.toFixed(2)} <i>I</i><sub>0</sub>, where <i>I</i><sub>0</sub> is the intensity falling on the grating; on average only 1/${r} of the light gets through`;
   }
-  document.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { Z = +b.dataset.z; compute(); draw(); }));
-  $('narrow').addEventListener('click', () => { ra.value = 20; nn.value = 40; Z = .5; compute(); draw(); });
-  $('ronchi').addEventListener('click', () => { ra.value = 2; nn.value = 16; Z = 3; compute(); draw(); });
+
+  // ---------------- quiz: a distance as a fraction of z_T; which cross-section is it?
+  let quiz = null, boxes = [];
+  const QT = ['Quiz: can you predict the pattern at a fraction of the Talbot length?', 'Which is the intensity across the beam at this distance? Click A, B, C or D.'];
+  const rint = n => Math.floor(Math.random() * n);
+  // fractions of z_T, as [p, q]; f and 1 - f give the same pattern, so each is offered once, as either
+  const FR = [[1, 1], [1, 2], [1, 4], [1, 3], [1, 8]];
+  const QW = 1.5;                                                         // the cross-sections show x from -1.5 d to 1.5 d
+  function profile(f, w){
+    const sl = []; for (let n = 0; n < 40; n++) { const c = n - 19.5 + .5; sl.push([c - w / 2, c + w / 2]); }   // a slit centred on x = 0
+    const out = [], s = 1 / Math.sqrt(f); let pk = 0;
+    for (let i = 0; i <= 360; i++) { const x = -QW + 2 * QW * i / 360, I = slitsI(x, s, sl); out.push(I); pk = Math.max(pk, I); }
+    return out.map(v => v / pk);
+  }
+  function newQuiz(){
+    const r = [8, 10, 20][rint(3)], idx = [];
+    while (idx.length < 4) { const k = rint(FR.length); if (!idx.includes(k)) idx.push(k); }
+    const ans = rint(4), [p, q] = FR[idx[ans]];
+    // show the distance as f or as 1 - f
+    const flip = q > 2 && Math.random() < .5, shown = flip ? [q - p, q] : [p, q];
+    ra.value = r; nn.value = 40;
+    quiz = { r, ans, shown, opts: idx.map(k => FR[k]), prof: idx.map(k => profile(FR[k][0] / FR[k][1], 1 / r)), picked: [], done: false };
+    $('qt').textContent = QT[1]; $('quiz').textContent = 'Leave the quiz'; $('next').style.display = '';
+    draw();
+  }
+  function leaveQuiz(show){
+    if (!quiz) return; const q = quiz; quiz = null;
+    $('qt').textContent = QT[0]; $('quiz').textContent = 'Start the quiz'; $('next').style.display = 'none';
+    if (show) { Z = 1; zExact = q.shown[0] / q.shown[1]; zc.value = zExact; }
+    compute(); draw();
+  }
+  $('qt').textContent = QT[0];
+  $('quiz').addEventListener('click', () => quiz ? leaveQuiz(true) : newQuiz());
+  $('next').addEventListener('click', newQuiz);
+  const frac = ([p, q]) => q === 1 ? (p === 1 ? '' : String(p)) : `${p}/${q} `;
+  // text in pieces: 0 plain, 1 italic serif, 2 subscript
+  function rich(parts, x, y, sz){
+    ctx.textAlign = 'left';
+    for (const [t, k] of parts) {
+      ctx.font = k === 1 ? `italic ${sz * 1.05}px "STIX Two Text","Times New Roman",serif` : k === 2 ? `${sz * .7}px system-ui,sans-serif` : `${sz}px system-ui,sans-serif`;
+      ctx.fillText(t, x, y + (k === 2 ? sz * .25 : 0)); x += ctx.measureText(t).width;
+    }
+  }
+  function drawQuiz(fs){
+    ctx.font = `${fs * 1.05}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    rich([[`A grating of narrow slits, d/a = ${quiz.r}. The distance behind it is z = ${frac(quiz.shown)}`, 0], ['z', 1], ['T', 2], ['.', 0]], 12, fs * 1.5, fs * 1.05);
+    ctx.font = `${fs * .9}px system-ui,sans-serif`;
+    ctx.fillText(quiz.done ? `Correct! It was ${'ABCD'[quiz.ans]}. Leave the quiz to see it on the carpet.` : 'Which of these is the intensity across the beam there? The white marks are the slits of the grating.', 12, fs * 3);
+    const gy = fs * 3.9, bw = (W - 34) / 2, bh = (H - gy - 22) / 2;
+    boxes = [];
+    quiz.prof.forEach((pr, i) => {
+      const bx = 12 + (i % 2) * (bw + 10), by = gy + Math.floor(i / 2) * (bh + 10); boxes.push([bx, by, bw, bh]);
+      const L = bx + 12, R = bx + bw - 12, B = by + bh - 16, T = by + fs * 1.6, PXq = x => L + (x + QW) / (2 * QW) * (R - L);
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, B); ctx.lineTo(R, B); ctx.stroke();
+      ctx.fillStyle = '#fff'; for (let m = -1; m <= 1; m++) { const a = PXq(m - .5 / quiz.r), b = PXq(m + .5 / quiz.r); ctx.fillRect(a, B + 3, Math.max(2, b - a), 8); }
+      ctx.strokeStyle = 'rgb(255,224,0)'; ctx.lineWidth = 1.6; ctx.beginPath();
+      pr.forEach((v, k) => { const x = PXq(-QW + 2 * QW * k / 360), y = B - v * (B - T); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke();
+      const picked = quiz.picked.includes(i), right = i === quiz.ans;
+      ctx.strokeStyle = picked ? (right ? '#ffd200' : '#ff4646') : 'rgba(255,255,255,.35)'; ctx.lineWidth = picked ? 3 : 1; ctx.strokeRect(bx + .5, by + .5, bw, bh);
+      ctx.font = `${fs * .9}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+      const lab = [['ABCD'[i] + (picked && !right ? '  ✗' : picked ? '  ✓' : ''), 0]];
+      if (quiz.done) lab.push([`   z = ${frac(quiz.opts[i])}`, 0], ['z', 1], ['T', 2]);
+      rich(lab, bx + 8, by + fs * 1.2, fs * .9);
+    });
+  }
+  cv.addEventListener('click', e => {
+    if (!quiz || quiz.done) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    boxes.forEach((b, i) => { if (x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[3] && !quiz.picked.includes(i)) { quiz.picked.push(i); if (i === quiz.ans) quiz.done = true; draw(); } });
+  });
+  document.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { quiz = null; leaveQuizUI(); Z = +b.dataset.z; compute(); draw(); }));
+  $('narrow').addEventListener('click', () => { quiz = null; leaveQuizUI(); zExact = null; ra.value = 20; nn.value = 40; Z = .5; compute(); draw(); });
+  $('ronchi').addEventListener('click', () => { quiz = null; leaveQuizUI(); zExact = null; ra.value = 2; nn.value = 16; Z = 3; compute(); draw(); });
   let pend = 0; const recompute = () => { if (!pend) pend = requestAnimationFrame(() => { pend = 0; compute(); draw(); }); };
-  [ra, nn].forEach(e => e.addEventListener('input', recompute)); amp.addEventListener('change', recompute);
-  zc.addEventListener('input', draw);
+  function leaveQuizUI(){ $('qt').textContent = QT[0]; $('quiz').textContent = 'Start the quiz'; $('next').style.display = 'none'; }
+  [ra, nn].forEach(e => e.addEventListener('input', () => { if (quiz) { quiz = null; leaveQuizUI(); } recompute(); })); amp.addEventListener('change', recompute);
+  zc.addEventListener('input', () => { zExact = null; if (quiz) { quiz = null; leaveQuizUI(); compute(); } draw(); });
   function layout(){
     const stage = cv.parentElement;
     let w = stage.clientWidth, h = window.innerHeight;
