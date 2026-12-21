@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Many slits: phasors and the diffraction pattern</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Many slits: phasors and the diffraction pattern</h1>
+    <span class="sub">Each slit sends a wave to the point <i>x</i> on a distant screen. The waves arrive with phases that step by <i>&delta;</i> = <i>kdx</i>/<i>z</i> from one slit to the next. Their phasors, added up, give the field, and its square the intensity.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="The far-field intensity of N slits, with the phasor from each slit, colour coded, drawn from the centre and added head to tail"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="ns"><span>number of slits <i>N</i></span><span class="val" id="nsv"></span></label>
+        <input id="ns" type="range" min="1" max="10" step="1" value="5">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="xp"><span>position on the screen, <i>x</i> (units of <i>&lambda;z</i>/<i>d</i>)</span><span class="val" id="xpv"></span></label>
+        <input id="xp" type="range" min="-1.25" max="1.25" step="0.0025" value="0.1">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button id="pmax">Principal maximum</button>
+        <button id="zero">First zero</button>
+        <button id="smax">First subsidiary maximum</button>
+      </div>
+      <div class="key">Each slit and its phasor have the same colour. The phases are measured from the middle of the grating, so the phasors fan out symmetrically and their sum lies along the real axis.<br>
+        <b>Top:</b> the intensity <i>I</i> = |&Sigma; e<sup>i<i>&phi;</i><sub>n</sub></sup>|<sup>2</sup>, divided by its peak value <i>N</i><sup>2</sup> (eqn (3.30)). The white dot is the position <i>x</i>.<br>
+        <b>Bottom left:</b> the <i>N</i> unit phasors drawn from the centre, and (white) their average, the sum divided by <i>N</i>. <b>Bottom right:</b> the same phasors added head to tail; the white arrow is the sum. Compare Optics f2f, Figs. 3.14, 3.15 and 3.17.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const ns = $('ns'), xp = $('xp'), play = $('play');
+  const XR = 1.25, ASP = 1.3;
+  const TAU = 2 * Math.PI;
+  let W = 900, H = 690, playing = false, last = 0;
+  const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
+  // slit colours: ten distinct colours, red through yellow then cyan through magenta (no green), spread evenly over the slits
+  const PAL = ['#ff3c3c', '#ff8200', '#ffc800', '#fff078', '#00e6ff', '#50a0ff', '#3c50ff', '#9a5aff', '#dc50ff', '#ff46be'];
+  const colour = (n, N) => N === 1 ? PAL[2] : PAL[Math.round(n * 9 / (N - 1))];
+  const phases = (N, x) => Array.from({ length: N }, (_, n) => (n - (N - 1) / 2) * TAU * x);
+  function intensity(N, x){ let re = 0, im = 0; for (const p of phases(N, x)) { re += Math.cos(p); im += Math.sin(p); } return (re * re + im * im) / (N * N); }
+
+  function arrow(x0, y0, x1, y1, col, lw, hd){
+    const L = Math.hypot(x1 - x0, y1 - y0); if (L < .5) return;
+    const a = Math.atan2(y1 - y0, x1 - x0), h = Math.min(hd, L * .45);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - h * .7 * Math.cos(a), y1 - h * .7 * Math.sin(a)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - h * Math.cos(a - .4), y1 - h * Math.sin(a - .4)); ctx.lineTo(x1 - h * Math.cos(a + .4), y1 - h * Math.sin(a + .4)); ctx.closePath(); ctx.fill();
+  }
+
+  function draw(){
+    const N = +ns.value, x = +xp.value, fs = Math.max(12, Math.min(16, W * .019));
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // ---- the intensity plot
+    const PH = Math.round(H * .42), L = 46, Rm = 14, T = 16, B = PH - 34;
+    const X = u => L + (u + XR) / (2 * XR) * (W - L - Rm), Y = v => B - v * (B - T - 10);
+    // inset: the slits, colour coded, in an opaque screen
+    const iw = Math.min(170, (X(.72) - X(.28))), ih = Math.min(46, (B - T) * .2), ix = X(.5) - iw / 2, iy = T;
+    ctx.fillStyle = '#3a3a3a'; ctx.fillRect(ix, iy, iw, ih); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.strokeRect(ix, iy, iw, ih);
+    const pitch = iw / 11;
+    for (let n = 0; n < N; n++) { const cx = ix + iw / 2 + (n - (N - 1) / 2) * pitch; ctx.fillStyle = colour(n, N); ctx.fillRect(cx - pitch * .18, iy + 6, pitch * .36, ih - 12); }
+    ctx.font = `${fs * .75}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(`${N} slit${N > 1 ? 's' : ''}, spacing d`, ix + iw / 2, iy + ih + fs * .9);
+    // axes
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, B); ctx.lineTo(W - Rm, B); ctx.moveTo(L, B); ctx.lineTo(L, T); ctx.stroke();
+    ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
+    for (let u = -1; u <= 1; u += .5) { ctx.beginPath(); ctx.moveTo(X(u), B); ctx.lineTo(X(u), B + 5); ctx.stroke(); ctx.fillText(u === 0 ? '0' : (u < 0 ? '−' : '') + Math.abs(u), X(u), B + fs + 4); }
+    ctx.textAlign = 'right'; ctx.fillText('1', L - 6, Y(1) + 4); ctx.fillText('0', L - 6, Y(0) + 4);
+    ctx.font = serif(fs); ctx.textAlign = 'left'; ctx.fillText('I / N²', L + 6, T + 4);
+    ctx.textAlign = 'right'; ctx.fillText('x  (λz/d)', W - Rm, B + fs + 4);
+    // the curve
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 1200; i++) { const u = -XR + 2 * XR * i / 1200, v = intensity(N, u); i ? ctx.lineTo(X(u), Y(v)) : ctx.moveTo(X(u), Y(v)); }
+    ctx.stroke();
+    const I = intensity(N, x);
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(x), B); ctx.lineTo(X(x), T); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(x), Y(I), 5.5, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.moveTo(0, PH); ctx.lineTo(W, PH); ctx.stroke();
+    // ---- the phasors
+    const ph = phases(N, x), top = PH + 8, hh = H - top - 8, pw = W / 2;
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText('Phasors from the centre', 10, top + fs);
+    ctx.fillText('Added head to tail', pw + 10, top + fs);
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.moveTo(pw, PH); ctx.lineTo(pw, H); ctx.stroke();
+    // left: unit circle, all phasors from the centre
+    const cx = pw / 2, cy = top + hh / 2 + fs * .6, r = Math.min(pw, hh - 2 * fs) * .4;
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - r * 1.15, cy); ctx.lineTo(cx + r * 1.15, cy); ctx.moveTo(cx, cy - r * 1.15); ctx.lineTo(cx, cy + r * 1.15); ctx.stroke();
+    ctx.font = serif(fs * .85); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.textAlign = 'left'; ctx.fillText('Re', cx + r * 1.15 + 3, cy + 4); ctx.fillText('Im', cx + 4, cy - r * 1.15 - 3);
+    ctx.globalCompositeOperation = 'lighter';
+    ph.forEach((p, n) => arrow(cx, cy, cx + r * Math.cos(p), cy - r * Math.sin(p), colour(n, N), 2.6, 11));
+    ctx.globalCompositeOperation = 'source-over';
+    let sr = 0, si = 0; ph.forEach(p => { sr += Math.cos(p); si += Math.sin(p); });
+    arrow(cx, cy, cx + r * sr / N, cy - r * si / N, '#fff', 3.2, 12);
+    // right: head to tail
+    const s = Math.min((pw - 40) / N, 1.35 * (hh - 3 * fs) / N, 90), avail = hh - 3 * fs, oy = top + 2.5 * fs + avail * .3;
+    let sr0 = 0; ph.forEach(p => { sr0 += Math.cos(p); });
+    const ox = pw + pw / 2 - sr0 * s / 2;                     // the chain is symmetric about the middle of the resultant
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pw + 14, oy); ctx.lineTo(W - 14, oy); ctx.stroke();
+    let px = ox, py = oy;
+    ph.forEach((p, n) => { const qx = px + s * Math.cos(p), qy = py - s * Math.sin(p); arrow(px, py, qx, qy, colour(n, N), 2.6, Math.min(11, s * .4)); px = qx; py = qy; });
+    arrow(ox, oy, px, py, '#fff', 3.2, 12);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, TAU); ctx.fill();
+    readouts(N, x, I);
+  }
+
+  function readouts(N, x, I){
+    $('nsv').textContent = N;
+    $('xpv').innerHTML = (x < 0 ? '−' : '') + Math.abs(x).toFixed(3);
+    let dd = (360 * x) % 360; if (dd > 180) dd -= 360; if (dd < -180) dd += 360;
+    $('ro').innerHTML = `phase step between neighbouring slits <i>&delta;</i> = 2&pi;<i>x</i> = ${(360 * x).toFixed(0)}°` +
+      (Math.abs(360 * x) > 180.5 ? ` (the same as ${dd.toFixed(0)}°)` : '') + '<br>' +
+      `sum of the phasors: ${(Math.sqrt(I) * N).toFixed(2)} (out of ${N}); intensity <i>I</i> = ${(I * N * N).toFixed(2)} = ${(I).toFixed(3)}&thinsp;<i>N</i><sup>2</sup>`;
+  }
+
+  function frame(ts){
+    if (!playing) return;
+    if (last) { let v = +xp.value + Math.min(.1, (ts - last) / 1000) * .08; if (v > XR) v = -XR; xp.value = v; draw(); }
+    last = ts; requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+  const go = v => { setPlaying(false); xp.value = v; draw(); };
+  $('pmax').addEventListener('click', () => go(0));
+  $('zero').addEventListener('click', () => go(+ns.value > 1 ? 1 / +ns.value : 0.5));
+  $('smax').addEventListener('click', () => { const N = +ns.value;
+    if (N < 3) { go(.5); return; }
+    // the first subsidiary maximum lies between the first and second zeros, close to 1.5/N: refine numerically
+    let best = 1 / N, bv = 0; for (let u = 1 / N; u <= 2 / N; u += .0005) { const v = intensity(N, u); if (v > bv) { bv = v; best = u; } }
+    go(Math.round(best / .0025) * .0025); });
+  [ns, xp].forEach(e => e.addEventListener('input', draw));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 860)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(420, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) window.parent.addEventListener('resize', () => layout()); } catch (e) {}
+  lastW = window.innerWidth;
+  layout();
+})();
+</script>
+</body>
+</html>
