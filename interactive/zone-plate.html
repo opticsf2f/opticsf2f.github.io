@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Focusing with a lens or a zone plate</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Focusing with a lens or a zone plate</h1>
+    <span class="sub">A lens focuses light by giving it the right phase everywhere. A zone plate simply blocks the parts of the wave that would arrive at the focus with the wrong phase. Both bring light to a focus at the distance <i>F</i>.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="A plane wave focused by a thin lens (top row) and by a Fresnel zone plate (bottom row): the element, the field and intensity across the beam at a chosen distance, and the light along the beam; below, the intensity on the axis for both"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="zz"><span>distance <i>z</i> (units of <i>F</i>)</span><span class="val" id="zzv"></span></label>
+        <input id="zz" type="range" min="0.05" max="1.3" step="0.001" value="1">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="nf"><span>Fresnel number of the lens, <i>R</i><sub>a</sub><sup>2</sup>/<i>&lambda;F</i></span><span class="val" id="nfv"></span></label>
+        <input id="nf" type="range" min="4" max="16" step="1" value="10">
+      </div>
+      <div class="ctl">
+        <label class="sl" for="gm"><span>contrast: brightness &prop; <i>I</i><sup><i>&gamma;</i></sup></span><span class="val" id="gmv"></span></label>
+        <input id="gm" type="range" min="0.1" max="1" step="0.05" value="0.25">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="play">Play</button>
+        <button data-z="1">Focus <i>F</i></button>
+        <button data-z="0.3333333">&thinsp;<i>F</i>/3</button>
+        <button data-z="0.2">&thinsp;<i>F</i>/5</button>
+      </div>
+      <div class="key"><b>Each row, left to right:</b> the field just after the lens or zone plate; the field across the beam at the distance <i>z</i>, with its phase measured from the centre of the pattern, red where Re&thinsp;&#8496; &gt; 0 and blue where it is negative; the intensity there; and the light along the beam, with the yellow line at <i>z</i>. The squares are 2.4<i>R</i><sub>a</sub> wide. Each picture is scaled to its own brightest point, with brightness going as a power <i>&gamma;</i> of the intensity (lower <i>&gamma;</i> brings out the faint light in the wings), so compare brightness with the plot at the bottom, which shows the intensity on the axis in units of the intensity <i>I</i><sub>0</sub> falling on the lens. The lens gives the wave the phase &minus;<i>&pi;&rho;</i><sup>2</sup>/<i>&lambda;F</i> (Optics f2f, Section 2.16); the zone plate lets light through only where that phase is within a quarter of a cycle of a whole number of cycles (Section 5.4 and eqn (5.8)). The fields are worked out from the Fresnel diffraction integral in cylindrical form, eqn (5.4).</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const zz = $('zz'), nf = $('nf'), play = $('play'), gm = $('gm');
+  const ASP = 1.55, Z0 = .05, Z1 = 1.3, RM = 1.2, NZm = 220, NRm = 100, NRp = 200;
+  let W = 880, H = 570, playing = false, last = 0, NF = 10;
+  // lengths in units of the lens radius R_a, distances in units of F; N_F = R_a^2/(lambda F), and the Fresnel number at z is N = N_F/z
+
+  // J0 from a table (and its asymptotic form beyond), for speed
+  function J0exact(x){
+    const ax = Math.abs(x);
+    if (ax < 8) { const y = x * x;
+      return (57568490574.0 + y * (-13362590354.0 + y * (651619640.7 + y * (-11214424.18 + y * (77392.33017 + y * -184.9052456))))) /
+             (57568490411.0 + y * (1029532985.0 + y * (9494680.718 + y * (59272.64853 + y * (267.8532712 + y))))); }
+    const z = 8 / ax, y = z * z, xx = ax - .785398164;
+    const a1 = 1 + y * (-.1098628627e-2 + y * (.2734510407e-4 + y * (-.2073370639e-5 + y * .2093887211e-6)));
+    const a2 = -.1562499995e-1 + y * (.1430488765e-3 + y * (-.6911147651e-5 + y * (.7621095161e-6 - y * .934935152e-7)));
+    return Math.sqrt(.636619772 / ax) * (Math.cos(xx) * a1 - z * Math.sin(xx) * a2);
+  }
+  const JD = .02, JN = 140000, JT = new Float64Array(JN + 2); for (let i = 0; i <= JN + 1; i++) JT[i] = J0exact(i * JD);
+  const J0 = x => { const u = x / JD; if (u >= JN) return J0exact(x); const i = u | 0, f = u - i; return JT[i] + f * (JT[i + 1] - JT[i]); };
+
+  // the fields behind the lens and the zone plate at (r, z), for unit incident field:
+  // E = -2 pi i N e^{i pi N r^2} integral_0^1 u t(u) J0(2 pi N r u) e^{i pi N u^2} du, with t = e^{-i pi N_F u^2} for the lens and
+  // t = 1 where cos(pi N_F u^2) > 0, otherwise 0, for the zone plate (Simpson's rule, with the phases stepped by recurrence)
+  function fields(r, z){
+    const N = NF / z, M = 2 * Math.ceil(30 + 6 * (N * (1 + r) + NF)), h = 1 / M, k = 2 * Math.PI * N * r;
+    let Lr = 0, Li = 0, Zr = 0, Zi = 0;
+    // p = e^{i pi a h^2 m^2}, stepped with q = e^{i pi a h^2 (2m+1)}, for a = N - N_F (lens) and a = N (zone plate)
+    let a = Math.PI * (N - NF) * h * h, pLr = 1, pLi = 0, qLr = Math.cos(a), qLi = Math.sin(a); const sLr = Math.cos(2 * a), sLi = Math.sin(2 * a);
+    let b = Math.PI * N * h * h, pZr = 1, pZi = 0, qZr = Math.cos(b), qZi = Math.sin(b); const sZr = Math.cos(2 * b), sZi = Math.sin(2 * b);
+    for (let m = 0; m <= M; m++) {
+      const u = m * h, w = (m === 0 || m === M ? 1 : m % 2 ? 4 : 2) * u * J0(k * u);
+      Lr += w * pLr; Li += w * pLi;
+      const s = (NF * u * u) % 2; if (s < .5 || s > 1.5) { Zr += w * pZr; Zi += w * pZi; }
+      let t = pLr * qLr - pLi * qLi; pLi = pLr * qLi + pLi * qLr; pLr = t; t = qLr * sLr - qLi * sLi; qLi = qLr * sLi + qLi * sLr; qLr = t;
+      t = pZr * qZr - pZi * qZi; pZi = pZr * qZi + pZi * qZr; pZr = t; t = qZr * sZr - qZi * sZi; qZi = qZr * sZi + qZi * sZr; qZr = t;
+    }
+    const F = 2 * Math.PI * N * h / 3, c = Math.cos(Math.PI * N * r * r), sn = Math.sin(Math.PI * N * r * r);
+    // -i (x + i y) e^{i phi} = (y - i x)(c + i s)
+    const out = (x, y) => [F * (y * c + x * sn), F * (y * sn - x * c)];
+    return [out(Lr, Li), out(Zr, Zi)];
+  }
+
+  // the two maps along the beam, and the intensities on the axis
+  const maps = [document.createElement('canvas'), document.createElement('canvas')];
+  maps.forEach(m => { m.width = NZm; m.height = 2 * NRm - 1; });
+  const NA = 500, axis = [new Float64Array(NA + 1), new Float64Array(NA + 1)];
+  let axMax = 1;
+  const MI = [new Float32Array(NZm * NRm), new Float32Array(NZm * NRm)], Mmx = [0, 0];
+  function computeAll(){
+    const I = MI, mx = Mmx; mx[0] = mx[1] = 0;
+    for (let j = 0; j < NZm; j++) { const z = Z0 + (Z1 - Z0) * (j + .5) / NZm;
+      for (let i = 0; i < NRm; i++) { const E = fields(RM * i / (NRm - 1), z);
+        for (let k = 0; k < 2; k++) { const v = E[k][0] ** 2 + E[k][1] ** 2; I[k][j * NRm + i] = v; if (v > mx[k]) mx[k] = v; } } }
+    paintMaps();
+    axMax = 0;
+    for (let j = 0; j <= NA; j++) { const E = fields(0, Z0 + (Z1 - Z0) * j / NA); for (let k = 0; k < 2; k++) { axis[k][j] = E[k][0] ** 2 + E[k][1] ** 2; axMax = Math.max(axMax, axis[k][j]); } }
+  }
+  function paintMaps(){
+    const g = +gm.value;
+    for (let k = 0; k < 2; k++) {
+      const c = maps[k].getContext('2d'), id = c.createImageData(NZm, 2 * NRm - 1);
+      for (let j = 0; j < NZm; j++) for (let row = 0; row < 2 * NRm - 1; row++) {
+        const i = Math.abs(row - (NRm - 1)), b = Math.pow(MI[k][j * NRm + i] / Mmx[k], g), p = 4 * (row * NZm + j);
+        id.data[p] = 255 * b; id.data[p + 1] = 224 * b; id.data[p + 2] = 0; id.data[p + 3] = 255;
+      }
+      c.putImageData(id, 0, 0);
+    }
+  }
+  // the pictures across the beam
+  const sq = [0, 1, 2, 3, 4, 5].map(() => document.createElement('canvas'));
+  function across(S, z){
+    const P = [[], []], g = +gm.value;
+    for (let i = 0; i < NRp; i++) { const E = fields(RM * Math.SQRT2 * i / (NRp - 1), z); P[0].push(E[0]); P[1].push(E[1]); }
+    const look = (pr, r) => { const u = r / (RM * Math.SQRT2) * (NRp - 1), i = Math.min(NRp - 2, u | 0), f = u - i; return [pr[i][0] * (1 - f) + pr[i + 1][0] * f, pr[i][1] * (1 - f) + pr[i + 1][1] * f]; };
+    for (let k = 0; k < 2; k++) {
+      let emax = 0; for (const e of P[k]) emax = Math.max(emax, Math.hypot(e[0], e[1]));
+      // measure the phase from the centre of the pattern, so that the field there is real and positive
+      const c0 = P[k][0], n0 = Math.hypot(c0[0], c0[1]) || 1, ur = c0[0] / n0, ui = -c0[1] / n0;
+      P[k] = P[k].map(e => [e[0] * ur - e[1] * ui, e[0] * ui + e[1] * ur]);
+      const cE = sq[2 * k + 0], cI = sq[2 * k + 1];
+      [cE, cI].forEach(c => { if (c.width !== S) c.width = c.height = S; });
+      const dE = cE.getContext('2d').createImageData(S, S), dI = cI.getContext('2d').createImageData(S, S);
+      for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+        const r = Math.hypot(((px + .5) / S - .5) * 2 * RM, ((py + .5) / S - .5) * 2 * RM), e = look(P[k], r), p = 4 * (py * S + px);
+        const a = e[0] / emax, v = Math.sign(a) * Math.pow(Math.abs(a), 2 * g), b = Math.pow(Math.hypot(e[0], e[1]) / emax, 2 * g);
+        dE.data[p] = v > 0 ? 255 * v : 0; dE.data[p + 1] = 0; dE.data[p + 2] = v < 0 ? -255 * v : 0; dE.data[p + 3] = 255;
+        dI.data[p] = 255 * b; dI.data[p + 1] = 224 * b; dI.data[p + 2] = 0; dI.data[p + 3] = 255;
+      }
+      cE.getContext('2d').putImageData(dE, 0, 0); cI.getContext('2d').putImageData(dI, 0, 0);
+    }
+  }
+  // the elements themselves: the real part of the field just after them
+  function elements(S){
+    for (let k = 0; k < 2; k++) { const c = sq[4 + k]; if (c.width !== S) c.width = c.height = S;
+      const d = c.getContext('2d').createImageData(S, S);
+      for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+        const r = Math.hypot(((px + .5) / S - .5) * 2 * RM, ((py + .5) / S - .5) * 2 * RM), p = 4 * (py * S + px);
+        let v = 0; if (r <= 1) { const cp = Math.cos(Math.PI * NF * r * r); v = k ? (cp > 0 ? 1 : 0) : cp; }
+        d.data[p] = v > 0 ? 255 * v : 0; d.data[p + 1] = 0; d.data[p + 2] = v < 0 ? -255 * v : 0; d.data[p + 3] = 255;
+      }
+      c.getContext('2d').putImageData(d, 0, 0); }
+  }
+
+  function txt(parts, x, y, sz, align = 'left'){       // pieces: [text, 0 plain | 1 italic serif]
+    const f = k => k ? `italic ${sz * 1.08}px "STIX Two Text","Times New Roman",serif` : `${sz}px system-ui,sans-serif`;
+    let w = 0; for (const [t, k] of parts) { ctx.font = f(k); w += ctx.measureText(t).width; }
+    if (align === 'center') x -= w / 2; if (align === 'right') x -= w;
+    ctx.textAlign = 'left'; for (const [t, k] of parts) { ctx.font = f(k); ctx.fillText(t, x, y); x += ctx.measureText(t).width; }
+  }
+  let elemS = 0, accZ = -1, accS = 0, accNF = 0, accG = 0;
+  function draw(){
+    const fs = Math.max(11, Math.min(15, W * .017)), z = +zz.value;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const plotH = Math.round(H * .3), rowH = (H - plotH - 8) / 2, S = Math.floor(rowH - fs * 1.7 - 6), g = 8;
+    if (S !== elemS || accNF !== NF) { elements(S); elemS = S; }
+    if (z !== accZ || S !== accS || accNF !== NF || accG !== +gm.value) { across(S, z); accZ = z; accS = S; accNF = NF; accG = +gm.value; }
+    const names = ['Lens', 'Zone plate'], heads = ['The element', 'Field at z', 'Intensity at z', 'Along the beam'];
+    for (let k = 0; k < 2; k++) {
+      const y0 = k * rowH, ty = y0 + fs * 1.25, iy = y0 + fs * 1.7;
+      ctx.fillStyle = '#fff'; ctx.font = `bold ${fs}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillText(names[k], 10, ty);
+      const xs = [10 + fs * 6.2, 0, 0]; xs[1] = xs[0] + S + g; xs[2] = xs[1] + S + g; const mx0 = xs[2] + S + g + 6, mx1 = W - 10;
+      ctx.drawImage(sq[4 + k], xs[0], iy); ctx.drawImage(sq[2 * k], xs[1], iy); ctx.drawImage(sq[2 * k + 1], xs[2], iy);
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(maps[k], mx0, iy, mx1 - mx0, S);
+      const X = v => mx0 + (v - Z0) / (Z1 - Z0) * (mx1 - mx0);
+      ctx.strokeStyle = 'rgba(255,210,0,.95)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(z), iy); ctx.lineTo(X(z), iy + S); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(1), iy); ctx.lineTo(X(1), iy + S); ctx.stroke(); ctx.setLineDash([]);
+      if (k === 0) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `${fs * .8}px system-ui,sans-serif`;
+        [0, 1, 2].forEach(c => txt(c === 1 ? [['Field at ', 0], ['z', 1]] : c === 2 ? [['Intensity at ', 0], ['z', 1]] : [['The element', 0]], xs[c] + S / 2, ty, fs * .8, 'center'));
+        txt([['Along the beam, from ', 0], ['z', 1], [' = 0.05', 0], ['F', 1], [' to 1.3', 0], ['F', 1]], (mx0 + mx1) / 2, ty, fs * .8, 'center'); }
+      // the lens or zone plate profile, as a small sketch in the name column
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2; const cx = 10 + fs * 2.6, cy = iy + S / 2, hh = S / (2 * RM);
+      if (k === 0) { ctx.beginPath(); ctx.ellipse(cx, cy, fs * .55, hh, 0, 0, 2 * Math.PI); ctx.stroke(); }
+      else {
+        // the zone plate seen edge on: opaque (white) where cos(pi N_F u^2) < 0, and outside the radius R_a; clear (a thin line) elsewhere
+        ctx.beginPath(); ctx.moveTo(cx, cy - hh * 1.12); ctx.lineTo(cx, cy + hh * 1.12); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        const blocked = u => { if (u > 1) return true; const s = (NF * u * u) % 2; return s >= .5 && s <= 1.5; };
+        for (let y = -Math.ceil(hh * 1.12); y <= Math.ceil(hh * 1.12); y += .5) if (blocked(Math.abs(y) / hh)) ctx.fillRect(cx - 2.5, cy + y, 5, .5);
+      }
+    }
+    // ---- the intensity on the axis
+    const L = 10 + fs * 6.2, R = W - 14, pt = H - plotH + fs * 1.4, pb = H - fs * 1.9, X = v => L + (v - Z0) / (Z1 - Z0) * (R - L), top = axMax * 1.08, Y = v => pb - v / top * (pb - pt);
+    ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, H - plotH); ctx.lineTo(W, H - plotH); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(L, pt); ctx.lineTo(L, pb); ctx.lineTo(R, pb); ctx.stroke();
+    ctx.fillStyle = '#fff'; txt([['On the axis, ', 0], ['I', 1], [' / ', 0], ['I', 1], ['₀', 0]], 10, H - plotH + fs * 1.2, fs * .85);
+    ctx.font = `${fs * .8}px system-ui,sans-serif`;
+    const ticks = [[.2, 'F/5'], [1 / 3, 'F/3'], [.5, 'F/2'], [1, 'F']];
+    ticks.forEach(([v, t]) => { ctx.beginPath(); ctx.moveTo(X(v), pb); ctx.lineTo(X(v), pb + 4); ctx.stroke(); txt([[t[0], 1], [t.slice(1), 0]], X(v), pb + fs + 2, fs * .8, 'center'); });
+    txt([['z', 1], ['  →', 0]], R, H - 4, fs * .85, 'right');
+    const yt = Math.pow(10, Math.floor(Math.log10(top))); [0, yt, 2 * yt, 5 * yt].filter(v => v < top).forEach(v => { ctx.fillStyle = '#fff'; txt([[String(v), 0]], L - 5, Y(v) + 4, fs * .75, 'right'); ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + 4, Y(v)); ctx.stroke(); });
+    const cols = ['rgb(0,220,255)', 'rgb(255,224,0)'];
+    for (let k = 0; k < 2; k++) { ctx.strokeStyle = cols[k]; ctx.lineWidth = 1.8; ctx.beginPath(); for (let j = 0; j <= NA; j++) { const x = X(Z0 + (Z1 - Z0) * j / NA), y = Y(axis[k][j]); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255,210,0,.95)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(z), pt); ctx.lineTo(X(z), pb); ctx.stroke();
+    ctx.fillStyle = cols[0]; txt([['lens', 0]], R - 120, pt + fs * .4, fs * .85); ctx.fillStyle = cols[1]; txt([['zone plate', 0]], R - 120, pt + fs * 1.6, fs * .85);
+    readouts(z);
+  }
+  function readouts(z){
+    $('zzv').textContent = z.toFixed(3); $('nfv').textContent = NF; $('gmv').textContent = (+gm.value).toFixed(2);
+    const E = fields(0, z), IL = E[0][0] ** 2 + E[0][1] ** 2, IZ = E[1][0] ** 2 + E[1][1] ** 2;
+    $('ro').innerHTML = `intensity at the centre: lens ${IL.toFixed(1)}&thinsp;<i>I</i><sub>0</sub>, zone plate ${IZ.toFixed(1)}&thinsp;<i>I</i><sub>0</sub>` +
+      (IL > .5 * (Math.PI * NF) ** 2 ? ` (ratio ${(IZ / IL).toFixed(3)}; 1/&pi;<sup>2</sup> = 0.101)` : '') + '<br>' +
+      `at the focus of a perfect lens, (&pi;<i>R</i><sub>a</sub><sup>2</sup>/<i>&lambda;F</i>)<sup>2</sup>&thinsp;<i>I</i><sub>0</sub> = ${((Math.PI * NF) ** 2).toFixed(0)}&thinsp;<i>I</i><sub>0</sub><br>` +
+      `from the centre to the edge, the lens's phase goes through ${NF / 2} cycles; the zone plate has a clear centre and ${Math.floor((NF + .5) / 2)} clear rings`;
+  }
+
+  let pend = 0;
+  nf.addEventListener('input', () => { NF = +nf.value; $('nfv').textContent = NF; if (!pend) pend = setTimeout(() => { pend = 0; computeAll(); draw(); }, 30); });
+  zz.addEventListener('input', () => { setPlaying(false); draw(); });
+  gm.addEventListener('input', () => { paintMaps(); draw(); });
+  document.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { setPlaying(false); zz.value = b.dataset.z; draw(); }));
+  function frame(ts){
+    if (!playing) return;
+    if (last) { let v = +zz.value + Math.min(.1, (ts - last) / 1000) * .12; if (v > Z1) v = Z0; zz.value = v; draw(); }
+    last = ts; requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 900)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(380, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) { let pw = window.parent.innerWidth; window.parent.addEventListener('resize', () => { if (window.parent.innerWidth !== pw) { pw = window.parent.innerWidth; layout(); } }); } } catch (e) {}
+  lastW = window.innerWidth;
+  computeAll(); layout();
+})();
+</script>
+</body>
+</html>
