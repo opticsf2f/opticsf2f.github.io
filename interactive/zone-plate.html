@@ -213,9 +213,15 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         [0, 1, 2].forEach(c => txt(c === 1 ? [['Field at ', 0], ['z', 1]] : c === 2 ? [['Intensity at ', 0], ['z', 1]] : [['The element', 0]], xs[c] + S / 2, ty, fs * .8, 'center'));
         txt([['Along the beam, from ', 0], ['z', 1], [' = 0.05', 0], ['F', 1], [' to 1.3', 0], ['F', 1]], (mx0 + mx1) / 2, ty, fs * .8, 'center'); }
       // the lens or zone plate profile, as a small sketch in the name column
-      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2; const cx = 10 + fs * 2.6, cy = iy + S / 2, hh = S * .38;
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2; const cx = 10 + fs * 2.6, cy = iy + S / 2, hh = S / (2 * RM);
       if (k === 0) { ctx.beginPath(); ctx.ellipse(cx, cy, fs * .55, hh, 0, 0, 2 * Math.PI); ctx.stroke(); }
-      else { ctx.beginPath(); ctx.moveTo(cx, cy - hh); ctx.lineTo(cx, cy + hh); ctx.stroke(); for (let m = -5; m <= 5; m++) if (m % 2) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(cx - 2, cy + m * hh / 5.5 - hh / 14, 4, hh / 7); } }
+      else {
+        // the zone plate seen edge on: opaque (white) where cos(pi N_F u^2) < 0, and outside the radius R_a; clear (a thin line) elsewhere
+        ctx.beginPath(); ctx.moveTo(cx, cy - hh * 1.12); ctx.lineTo(cx, cy + hh * 1.12); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.85)';
+        const blocked = u => { if (u > 1) return true; const s = (NF * u * u) % 2; return s >= .5 && s <= 1.5; };
+        for (let y = -Math.ceil(hh * 1.12); y <= Math.ceil(hh * 1.12); y += .5) if (blocked(Math.abs(y) / hh)) ctx.fillRect(cx - 2.5, cy + y, 5, .5);
+      }
     }
     // ---- the intensity on the axis
     const L = 10 + fs * 6.2, R = W - 14, pt = H - plotH + fs * 1.4, pb = H - fs * 1.9, X = v => L + (v - Z0) / (Z1 - Z0) * (R - L), top = axMax * 1.08, Y = v => pb - v / top * (pb - pt);
