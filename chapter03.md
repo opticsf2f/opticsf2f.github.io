@@ -31,6 +31,18 @@ $$
 For water, the absolute phase of each component matters, because we see the water level itself. For light, we see only the time-averaged intensity, so only the relative phase of the waves matters.
 
 
+## Many slits: a diffraction grating
+
+Now light. Shine a plane wave on a screen with $N$ narrow slits, a distance $d$ apart, and look at the light far away (Optics f2f, Sections 3.8 and 3.9). At a point $x$ on a distant screen, a distance $z$ away, the wave from each slit has travelled a slightly different distance: from one slit to the next the path changes by $dx/z$, so the phase changes by $\delta = kdx/z$. The field is a sum of $N$ phasors, one for each slit, each turned by $\delta$ from the last, and the intensity is (eqn (3.30))
+
+$$
+I = I_\mathrm{s}\,\frac{\sin^2(N\delta/2)}{\sin^2(\delta/2)}\,.
+$$
+
+<iframe src="multi-slit.html" title="The far-field intensity of N slits, with the phasor from each slit drawn from the centre and added head to tail" style="width:100%; height:900px; border:0"></iframe>
+
+**Try:** start at the **Principal maximum**: all the phasors point the same way, so they add to $N$, and the intensity is $N^2$. Move along $x$: the phasors fan out, like the hands of a clock turning at different rates. At the **First zero** they are spread evenly round the circle, $\delta = 2\pi/N$, and add to nothing; head to tail, they close into a polygon. Between the zeros the phasors only partly cancel, giving the small **subsidiary maxima**: there are $N - 2$ of them between neighbouring principal maxima. Keep going to $x = \lambda z/d$, where $\delta = 2\pi$ and all the phasors line up again: the next principal maximum. Now increase $N$: the principal maxima stay where they are but get narrower, because the first zero, at $x = \lambda z/(Nd)$, moves in. This is why a grating with many lines separates nearby wavelengths so well.
+
 ## Python code
 
 The Python code for this chapter is in the [Code Book, Chapter 3](https://opticsf2f.github.io/Opticsf2f_CodeBook/Chapter3.html).
