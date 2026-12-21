@@ -28,7 +28,7 @@ which is why the oscillations get closer together further out. We call this a **
 
 **Try:** drag the picture to turn it, and compare the yellow lines across the front edge: flat for the plane wave, curved for the spherical wave. Then move the source back. Far from its source, a spherical wave is very nearly a plane wave over any small region (Fig. 2.2).
 
-We start with plane waves: how they travel into a medium and inside it, how they are reflected at a surface and by thin films, and how a medium whose refractive index depends on the colour separates white light. At the end of the chapter we put the two shapes together: a piece of glass shaped as a lens converts a plane wave into a spherical wave, and a spherical wave back into a plane wave.
+We start with plane waves: how they travel into a medium and inside it, how they are reflected at a surface, and how a medium whose refractive index depends on the colour separates white light. At the end of the chapter we put the two shapes together: a piece of glass shaped as a lens converts a plane wave into a spherical wave, and a spherical wave back into a plane wave.
 
 ## Refractive index: a plane wave in a medium
 
@@ -58,20 +58,6 @@ $$
 $$
 
 The reflectivity is the square, $R = |E_\mathrm{r}/E_\mathrm{i}|^2$. At normal incidence, for either polarization, $R = [(1-n)/(1+n)]^2$ (eqn (2.32)): about 4% for glass.
-
-## Thin films and anti-reflection coatings
-
-A thin layer on a surface gives two reflections, one from each side of the layer, and the two reflected waves interfere (Optics f2f, Example 3.6 and Fig. 3.22). If the light that goes through the layer and back is delayed by half a wavelength, the two reflections arrive out of step and cancel. For a layer of index $n_1$ and thickness $\ell$ on a substrate of index $n_2$, the reflection vanishes when the layer is a quarter wave thick, $n_1\ell = \lambda/4$ (or $3\lambda/4$, $5\lambda/4$, …), and its index is
-
-$$
-n_1 = \sqrt{n_0 n_2}
-$$
-
-(eqn (3.44)), which makes the two reflections equally strong. This is an anti-reflection coating. The same interference gives the colours of soap bubbles and oil films on water, where the thickness that cancels the reflection depends on the wavelength.
-
-<iframe src="thin-film.html" title="A wave reflected and transmitted by a thin layer on glass: the separate reflections and their sum, with the reflectivity against the layer thickness" style="width:100%; height:1150px; border:0"></iframe>
-
-**Try:** change the layer thickness and watch the total reflected wave in the bottom panel come and go. For a layer index between those of air and the substrate, the two reflections add when the light's round trip in the layer is a whole number of wavelengths, and cancel when it is a half-integer. Press **Quarter wave** and then **$n_1 = \sqrt{n_2}$**: the reflection vanishes. With any other layer index a quarter-wave layer cannot remove the reflection, because the two reflections are not equally strong. Make the layer index larger than the substrate's: now the second reflection changes sign, and a quarter-wave layer makes the reflection stronger, as in the high-reflection coatings of laser mirrors. The layers are drawn a few wavelengths thick so that the waves in them are easy to see; real coatings are a quarter wave thick, about 0.1&nbsp;μm.
 
 ## Brewster's angle and total internal reflection
 
