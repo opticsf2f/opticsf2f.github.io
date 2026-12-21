@@ -2,6 +2,26 @@
 
 Light that passes through an aperture spreads out. Close to the aperture we see a sharp-edged shadow with fringes at its edges; far away, the shadow is gone and we see the Fraunhofer pattern that we met for slits and gratings in Chapter 3. In between is the world of **Fresnel diffraction** (Optics f2f, Chapter 5). In the paraxial approximation, the field at any point downstream is a sum of the waves from every point of the aperture, the **Fresnel diffraction integral** (Section 5.3).
 
+## Circular apertures: Fresnel zones and the spot of Arago
+
+The simplest aperture of all is a circular hole, of radius $R_\mathrm{a}$. Seen from a point on the axis a distance $z$ downstream, the hole can be divided into rings, the **Fresnel zones** (Section 5.4), chosen so that the light from neighbouring zones arrives half a cycle apart. The $m$th zone ends at radius (eqn (5.6))
+
+$$
+\rho_m = \sqrt{m\lambda z}\,,
+$$
+
+so the number of zones that the hole uncovers is the **Fresnel number** $N_\mathrm{F} = R_\mathrm{a}^2/\lambda z$. The zones all have the same area, and the light from neighbouring zones cancels. So when the hole uncovers an odd number of zones, the centre of the pattern is bright, and when it uncovers an even number, the centre is dark. Adding up the zones gives the intensity on the axis (Section 5.5, eqn (5.10)),
+
+$$
+I = 4I_0\sin^2\left(\frac{\pi R_\mathrm{a}^2}{2\lambda z}\right),
+$$
+
+four times the intensity falling on the hole when it uncovers exactly one zone.
+
+<iframe src="circ-aperture.html" title="Fresnel diffraction by a circular hole or disc: the pattern across the beam at a chosen distance, the pattern along the beam, and the intensity on the axis" style="width:100%; height:820px; border:0"></iframe>
+
+**Try:** press **3 zones**: the centre is bright, and across the beam there is a set of rings. Press **2 zones**: the centre is dark. Now press **Play** and travel away from the hole. Close to it you see a sharp shadow with fine rings at its edge; on the axis the light flickers on and off ever faster as you come closer to the hole, as the zones pass by one by one. Beyond $z = R_\mathrm{a}^2/\lambda$, a single zone, the rings fade and the pattern becomes the far-field pattern of the hole, the Airy pattern (Section 5.7 and Fig. 5.12). Then press **Disc**, an opaque disc of the same size. Inside the shadow, right in the centre, there is always a bright spot, exactly as bright as if the disc were not there: the **spot of Arago**. Poisson pointed out that Fresnel's theory predicts this spot, and took it as a sign that the theory must be wrong; in 1818, with the help of Arago, Fresnel showed that the spot is really there (Section 5.2 and Fig. 5.1). The light from all the zones outside the disc adds up to half that of the first zone alone, whatever the size of the disc (Section 5.5 and Fig. 5.10).
+
 ## Slits and edges: the Fresnel integrals
 
 For a long slit, or any aperture made of straight edges, the Fresnel diffraction integral can be written in terms of two standard functions, the **Fresnel integrals** (Section 5.10, eqn (5.43)),

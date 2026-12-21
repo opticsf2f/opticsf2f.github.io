@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circular aperture and disc: Fresnel zones and the spot of Arago</title>
+<style>
+  :root{
+    /* Durham University palette */
+    --d-red:#BE1E2D; --d-blue:#00AEEF; --d-purple:#68246D; --d-ink:#002A41;
+    --bg:#ffffff; --ink:var(--d-ink); --muted:#5b6b75; --panel:#f6f3ea; --border:#dacda2;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.4 system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  main{max-width:1180px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px;margin-bottom:8px}
+  h1{font-size:1.5rem;margin:0;font-weight:650;color:var(--d-purple)}
+  .sub{color:var(--muted);font-size:.95rem}
+  .wrap{display:flex;gap:14px;align-items:flex-start}
+  .stage{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+  canvas{display:block;border-radius:10px;background:#000;touch-action:none}
+  .side{flex:0 0 250px;display:flex;flex-direction:column;gap:12px}
+  .ctl{border:1px solid var(--border);border-radius:10px;padding:8px 10px;background:#fff}
+  .ctl label.sl{display:flex;justify-content:space-between;font-weight:600}
+  .ctl .val{font-variant-numeric:tabular-nums;font-weight:400}
+  .ctl input[type=range]{width:100%;accent-color:var(--d-purple);height:28px;margin:2px 0 0}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:.92rem;border:1px solid var(--border);background:var(--panel);
+         color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:#aaa}
+  button.on{background:var(--d-purple);color:#fff;border-color:var(--d-purple)}
+  label.tg{display:flex;gap:6px;align-items:center;font-size:.92rem;cursor:pointer}
+  .formula{font-size:.95rem;line-height:1.5;border-left:3px solid var(--d-purple);padding:2px 0 2px 8px}
+  .formula[hidden]{display:none}
+  .formula .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .readout{font-size:.95rem;line-height:1.5;font-variant-numeric:tabular-nums}
+  .readout .m{font-family:"STIX Two Text","Times New Roman",Times,serif;font-size:1.1em}
+  .key{font-size:.85rem;color:var(--muted);line-height:1.35}
+  .sw{display:inline-block;width:.9em;height:.9em;border-radius:2px;vertical-align:-.1em;margin-right:3px}
+  @media (max-width:620px){ .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%} main{padding:12px 16px} }
+  .wrap{flex-direction:column} .stage{width:100%} .side{flex-basis:auto;width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));align-items:start}
+  html.embedded main > header{display:none}
+  html.embedded main{padding:4px 8px}
+  html.short .key{display:none}
+</style>
+<script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
+if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>A circular hole and a disc: Fresnel zones and the spot of Arago</h1>
+    <span class="sub">A plane wave falls on a circular hole, or on an opaque disc, of radius <i>R</i><sub>a</sub>. Move along the beam and watch the pattern change, from the sharp shadow close to the aperture to the far-field pattern.</span>
+  </header>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" aria-label="The light behind a circular hole or disc: the pattern across the beam at a chosen distance, the pattern in the plane containing the axis, and the intensity on the axis against distance"></canvas></div>
+    <div class="side">
+      <div class="ctl">
+        <label class="sl" for="zz"><span>distance <i>z</i> (units of <i>R</i><sub>a</sub><sup>2</sup>/<i>&lambda;</i>)</span><span class="val" id="zzv"></span></label>
+        <input id="zz" type="range" min="0.04" max="1.5" step="0.001" value="0.333">
+      </div>
+      <div class="ctl readout" id="ro"></div>
+      <div class="btns">
+        <button id="hole" class="on">Hole</button>
+        <button id="disc">Disc</button>
+        <button id="play">Play</button>
+        <button data-n="1">1 zone</button>
+        <button data-n="2">2 zones</button>
+        <button data-n="3">3 zones</button>
+        <button data-n="4">4 zones</button>
+      </div>
+      <label class="tg"><input type="checkbox" id="edge" checked> Show the edge of the hole or disc</label>
+      <div class="key"><b>Left:</b> the light across the beam at the distance <i>z</i>, over a square 4<i>R</i><sub>a</sub> wide; the dashed circle is the edge of the geometrical shadow. <b>Top right:</b> the light in a plane containing the axis, with the hole or disc drawn in white at the left edge (white is opaque); light travels to the right, and the yellow line marks <i>z</i>. <b>Bottom right:</b> the intensity on the axis, in units of the intensity <i>I</i><sub>0</sub> falling on the aperture: for the hole, eqn (5.10) of Optics f2f, <i>I</i> = 4<i>I</i><sub>0</sub>&thinsp;sin<sup>2</sup>(&pi;<i>R</i><sub>a</sub><sup>2</sup>/2<i>&lambda;z</i>). Brightness shows the amplitude, so that faint rings show. The patterns are worked out from the Fresnel diffraction integral in cylindrical form (Optics f2f, Section 5.4, eqn (5.4)); the disc is found from the hole by Babinet's principle. Compare Optics f2f, Section 5.5 and Figs. 5.9 and 5.10.</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  const EMB = document.documentElement.classList.contains('embedded');
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  const zz = $('zz'), edge = $('edge'), play = $('play');
+  const ASP = 1.75, ZM = 1.5, RM = 1.8, RT = 2.9;          // z range of the map; r range of the map and of the pattern across the beam (units of R_a)
+  const NZm = 300, NRm = 120, NRp = 360;
+  let W = 880, H = 500, disc = false, playing = false, last = 0;
+  // lengths in units of R_a, distances in units of R_a^2/lambda, so the Fresnel number is N = 1/z
+
+  // Bessel function J0 (rational approximations, Numerical Recipes)
+  function J0(x){
+    const ax = Math.abs(x);
+    if (ax < 8) { const y = x * x;
+      return (57568490574.0 + y * (-13362590354.0 + y * (651619640.7 + y * (-11214424.18 + y * (77392.33017 + y * -184.9052456))))) /
+             (57568490411.0 + y * (1029532985.0 + y * (9494680.718 + y * (59272.64853 + y * (267.8532712 + y))))); }
+    const z = 8 / ax, y = z * z, xx = ax - .785398164;
+    const a1 = 1 + y * (-.1098628627e-2 + y * (.2734510407e-4 + y * (-.2073370639e-5 + y * .2093887211e-6)));
+    const a2 = -.1562499995e-1 + y * (.1430488765e-3 + y * (-.6911147651e-5 + y * (.7621095161e-6 - y * .934935152e-7)));
+    return Math.sqrt(.636619772 / ax) * (Math.cos(xx) * a1 - z * Math.sin(xx) * a2);
+  }
+  // field behind the hole, for unit incident field: E = -2 pi i N e^{i pi N r^2} * integral_0^1 u J0(2 pi N r u) e^{i pi N u^2} du  (Simpson's rule)
+  function hole(r, N){
+    const M = 2 * Math.ceil(20 + 8 * N * (1 + r)), h = 1 / M, k = 2 * Math.PI * N * r;
+    let sr = 0, si = 0;
+    for (let m = 0; m <= M; m++) {
+      const u = m * h, w = m === 0 || m === M ? 1 : m % 2 ? 4 : 2, g = w * u * J0(k * u), p = Math.PI * N * u * u;
+      sr += g * Math.cos(p); si += g * Math.sin(p);
+    }
+    sr *= h / 3; si *= h / 3;
+    const c = Math.cos(Math.PI * N * r * r), s = Math.sin(Math.PI * N * r * r), F = 2 * Math.PI * N;
+    // -i (sr + i si) = si - i sr, then times e^{i pi N r^2}
+    return [F * (si * c + sr * s), F * (si * s - sr * c)];
+  }
+  const inten = (E) => disc ? (1 - E[0]) ** 2 + E[1] ** 2 : E[0] * E[0] + E[1] * E[1];
+  const bright = I => Math.min(1, Math.sqrt(I) * .5);
+
+  // the map in the xz plane, worked out once: the disc follows from the hole
+  const MR = new Float32Array(NZm * NRm), MI = new Float32Array(NZm * NRm);
+  for (let j = 0; j < NZm; j++) { const N = 1 / (ZM * (j + .5) / NZm);
+    for (let i = 0; i < NRm; i++) { const E = hole(RM * i / (NRm - 1), N); MR[j * NRm + i] = E[0]; MI[j * NRm + i] = E[1]; } }
+  const mapC = document.createElement('canvas'); mapC.width = NZm; mapC.height = 2 * NRm - 1; const mctx = mapC.getContext('2d');
+  function paintMap(){
+    const id = mctx.createImageData(NZm, 2 * NRm - 1);
+    for (let j = 0; j < NZm; j++) for (let row = 0; row < 2 * NRm - 1; row++) {
+      const i = Math.abs(row - (NRm - 1)), q = j * NRm + i, b = bright(inten([MR[q], MI[q]])), k = 4 * (row * NZm + j);
+      id.data[k] = 255 * b; id.data[k + 1] = 224 * b; id.data[k + 2] = 0; id.data[k + 3] = 255;
+    }
+    mctx.putImageData(id, 0, 0);
+  }
+  // the pattern across the beam at the current distance
+  let prof = new Float32Array(NRp), profZ = -1, profDisc = null;
+  function profile(){
+    const z = +zz.value; if (z === profZ && disc === profDisc) return; profZ = z; profDisc = disc;
+    for (let i = 0; i < NRp; i++) prof[i] = inten(hole(RT * i / (NRp - 1), 1 / z));
+  }
+  const xy = document.createElement('canvas'), xctx = xy.getContext('2d'); let xyImg = null;
+
+  function axisLabel(parts, x, y, sz){   // text pieces: [text, style] with style 0 plain, 1 italic serif, 2 subscript, 3 superscript
+    ctx.textAlign = 'left';
+    let wsum = 0; for (const [t, k] of parts) { ctx.font = fontOf(k, sz); wsum += ctx.measureText(t).width; }
+    x -= wsum / 2;
+    for (const [t, k] of parts) { ctx.font = fontOf(k, sz); ctx.fillText(t, x, y + (k === 2 ? sz * .28 : k === 3 ? -sz * .38 : 0)); x += ctx.measureText(t).width; }
+  }
+  const fontOf = (k, sz) => k === 1 ? `italic ${sz * 1.08}px "STIX Two Text","Times New Roman",serif` : k >= 2 ? `${sz * .7}px system-ui,sans-serif` : `${sz}px system-ui,sans-serif`;
+  const Ra2l = (sz, x, y, pre = '', post = '') => axisLabel([[pre, 0], ['R', 1], ['a', 2], ['2', 3], ['/', 0], ['λ', 1], [post, 0]], x, y, sz);
+
+  function draw(){
+    const fs = Math.max(12, Math.min(16, W * .018)), z = +zz.value;
+    profile();
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // ---- left: across the beam
+    const P = Math.min(H, W * .46), S = Math.floor(P - fs * 2.2 - 10), sx = Math.round((P - S) / 2), sy = Math.round(fs * 1.9);
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText('Across the beam', 10, fs + 4);
+    if (!xyImg || xy.width !== S) { xy.width = xy.height = S; xyImg = xctx.createImageData(S, S); }
+    const d = xyImg.data, sc = 4 / S;
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+      const r = Math.hypot((px + .5) * sc - 2, (py + .5) * sc - 2), u = r / RT * (NRp - 1), i = Math.min(NRp - 2, Math.floor(u)), f = u - i;
+      const b = bright(prof[i] * (1 - f) + prof[i + 1] * f), k = 4 * (py * S + px);
+      d[k] = 255 * b; d[k + 1] = 224 * b; d[k + 2] = 0; d[k + 3] = 255;
+    }
+    xctx.putImageData(xyImg, 0, 0); ctx.drawImage(xy, sx, sy);
+    if (edge.checked) { ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.setLineDash([4, 5]); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx + S / 2, sy + S / 2, S / 4, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.fillStyle = '#fff'; ctx.fillRect(sx + S - S / 4 - 10, sy + S + 10, S / 4, 3);
+    axisLabel([['R', 1], ['a', 2]], sx + S - S / 8 - 10, sy + S + fs + 12, fs * .85);
+    // ---- right top: the xz map
+    const L = P + 30, R = W - 12, mt = fs * 1.9, mh = Math.round((H - mt) * .42), X = zv => L + zv / ZM * (R - L);
+    ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText('Along the beam', L - 16, fs + 4);
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(mapC, L, mt, R - L, mh);
+    const Ym = r => mt + mh / 2 - r / RM * mh / 2;
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    if (disc) ctx.fillRect(L - 7, Ym(1), 6, Ym(-1) - Ym(1)); else { ctx.fillRect(L - 7, mt, 6, Ym(1) - mt); ctx.fillRect(L - 7, Ym(-1), 6, mt + mh - Ym(-1)); }
+    ctx.strokeStyle = 'rgba(255,210,0,.95)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(X(z), mt); ctx.lineTo(X(z), mt + mh); ctx.stroke();
+    // ---- right bottom: on axis
+    const pt = mt + mh + fs * 2.2, pb = H - fs * 2.6, top = 4.4, Y = v => pb - v / top * (pb - pt);
+    ctx.fillStyle = '#fff'; ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.fillText('On the axis', L - 16, mt + mh + fs * 1.3);
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(L, pt); ctx.lineTo(L, pb); ctx.lineTo(R, pb); ctx.stroke();
+    ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.textAlign = 'right';
+    [0, 1, 2, 4].forEach(v => { ctx.fillText(String(v), L - 5, Y(v) + 4); ctx.beginPath(); ctx.moveTo(L, Y(v)); ctx.lineTo(L + 4, Y(v)); ctx.stroke(); });
+    axisLabel([['I', 1], [' / ', 0], ['I', 1], ['0', 2]], L + 30, pt + 4, fs * .85);
+    ctx.textAlign = 'center';
+    [0, .5, 1, 1.5].forEach(v => { ctx.beginPath(); ctx.moveTo(X(v), pb); ctx.lineTo(X(v), pb + 4); ctx.stroke(); });
+    ctx.fillStyle = '#fff'; ctx.font = `${fs * .8}px system-ui,sans-serif`; ctx.fillText('0', X(0), pb + fs + 2);
+    axisLabel([['R', 1], ['a', 2], ['2', 3], ['/2', 0], ['λ', 1]], X(.5), pb + fs + 2, fs * .85);
+    Ra2l(fs * .85, X(1), pb + fs + 2);
+    axisLabel([['z', 1], ['  →', 0]], R - 20, H - 6, fs * .9);
+    ctx.strokeStyle = 'rgb(255,224,0)'; ctx.lineWidth = 1.8; ctx.beginPath();
+    for (let i = 0; i <= 2400; i++) { const zv = ZM * Math.max(1e-4, i / 2400), v = disc ? 1 : 4 * Math.sin(Math.PI / (2 * zv)) ** 2; i ? ctx.lineTo(X(zv), Y(v)) : ctx.moveTo(X(zv), Y(v)); }
+    ctx.stroke();
+    const Iax = disc ? 1 : 4 * Math.sin(Math.PI / (2 * z)) ** 2;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(z), Y(Iax), 5, 0, 2 * Math.PI); ctx.fill();
+    readouts(z, Iax);
+  }
+  function readouts(z, Iax){
+    $('zzv').textContent = z.toFixed(3);
+    const N = 1 / z, Lm = 1e-6 / 580e-9;                         // R_a^2/lambda in metres for R_a = 1 mm, lambda = 580 nm
+    const near = Math.abs(N - Math.round(N)) < .03 ? Math.round(N) : null;
+    let t = `Fresnel number <i>N</i><sub>F</sub> = <i>R</i><sub>a</sub><sup>2</sup>/<i>&lambda;z</i> = ${N.toFixed(2)}: the ${disc ? 'disc covers' : 'hole uncovers'} ${near ? near : N.toFixed(1)} Fresnel zone${near === 1 ? '' : 's'}, as seen from the centre of the pattern<br>`;
+    t += `intensity at the centre: ${Iax.toFixed(2)}&thinsp;<i>I</i><sub>0</sub>`;
+    if (disc) t += ': the <b>spot of Arago</b>, as bright as if the disc were not there';
+    else if (near) t += near % 2 ? ': an odd number of zones, so a bright centre' : ': an even number of zones, so a dark centre';
+    t += `<br>for <i>R</i><sub>a</sub> = 1&nbsp;mm and <i>&lambda;</i> = 580&nbsp;nm, <i>z</i> = ${(z * Lm * 100).toFixed(0)}&nbsp;cm`;
+    $('ro').innerHTML = t;
+  }
+
+  function setDisc(on){ disc = on; $('hole').classList.toggle('on', !on); $('disc').classList.toggle('on', on); paintMap(); draw(); }
+  $('hole').addEventListener('click', () => setDisc(false));
+  $('disc').addEventListener('click', () => setDisc(true));
+  document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { setPlaying(false); zz.value = 1 / +b.dataset.n; draw(); }));
+  zz.addEventListener('input', () => { setPlaying(false); draw(); }); edge.addEventListener('change', draw);
+  function frame(ts){
+    if (!playing) return;
+    if (last) { let v = +zz.value + Math.min(.1, (ts - last) / 1000) * .06 * Math.sqrt(+zz.value / .3); if (v > 1.5) v = .04; zz.value = v; draw(); }
+    last = ts; requestAnimationFrame(frame);
+  }
+  function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
+  play.addEventListener('click', () => setPlaying(!playing));
+
+  function layout(){
+    const stage = cv.parentElement;
+    let w = stage.clientWidth, h = window.innerHeight;
+    if (EMB) { try { if (window.parent !== window) h = window.parent.innerHeight; } catch (e) {} h -= 185; } else h -= 120;
+    W = Math.max(300, Math.min(w, 900)); H = Math.round(W / ASP);
+    if (window.innerWidth > 620 && H > h) { H = Math.max(320, h); W = Math.round(H * ASP); }
+    document.documentElement.classList.toggle('short', EMB && h < 520);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+    try { if (EMB && window.frameElement) window.frameElement.style.height = Math.ceil(document.querySelector('main').getBoundingClientRect().height) + 'px'; } catch (e) {}
+  }
+  let lastW = 0;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; layout(); } });
+  try { if (EMB && window.parent !== window) { let pw = window.parent.innerWidth; window.parent.addEventListener('resize', () => { if (window.parent.innerWidth !== pw) { pw = window.parent.innerWidth; layout(); } }); } } catch (e) {}
+  lastW = window.innerWidth;
+  paintMap(); layout();
+})();
+</script>
+</body>
+</html>
