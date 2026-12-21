@@ -43,6 +43,10 @@
   html.embedded main > header{display:none}
   html.embedded main{padding:4px 8px}
   html.short .key{display:none}
+  .qbar{max-width:860px;margin:0 auto 10px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--d-purple);color:#fff;border-radius:10px;padding:8px 12px}
+  .qbar .qt{flex:1 1 260px;font-weight:600}
+  .qbar button{background:#fff;color:var(--d-purple);border-color:#fff;font-weight:600}
+  .qbar button:hover{background:var(--panel)}
 </style>
 <script>try { if (window.self !== window.top) document.documentElement.classList.add('embedded'); } catch (e) { document.documentElement.classList.add('embedded'); }
 if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.add('embedded');</script>
@@ -53,6 +57,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     <h1>Many slits: phasors and the diffraction pattern</h1>
     <span class="sub">Each slit sends a wave to the point <i>x</i> on a distant screen. The waves arrive with phases that step by <i>&delta;</i> = <i>kdx</i>/<i>z</i> from one slit to the next. Their phasors, added up, give the field, and its square the intensity.</span>
   </header>
+  <div class="qbar"><span class="qt" id="qt"></span><button id="next" style="display:none">Next question</button><button id="quiz">Start the quiz</button></div>
   <div class="wrap">
     <div class="stage"><canvas id="cv" aria-label="The far-field intensity of N slits, with the phasor from each slit, colour coded, drawn from the centre and added head to tail"></canvas></div>
     <div class="side">
@@ -85,7 +90,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const ns = $('ns'), xp = $('xp'), play = $('play');
   const XR = 1.25, ASP = 1.3;
   const TAU = 2 * Math.PI;
-  let W = 900, H = 690, playing = false, last = 0;
+  let W = 900, H = 690, playing = false, last = 0, xExact = null;   // xExact: a quiz point, kept exactly, until x is changed
   const serif = (sz, st = 'italic') => `${st} ${sz}px "STIX Two Text","Times New Roman",Times,serif`;
   // slit colours: ten distinct colours, red through yellow then cyan through magenta (no green), spread evenly over the slits
   const PAL = ['#ff3c3c', '#ff8200', '#ffc800', '#fff078', '#00e6ff', '#50a0ff', '#3c50ff', '#9a5aff', '#dc50ff', '#ff46be'];
@@ -103,7 +108,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   }
 
   function draw(){
-    const N = +ns.value, x = +xp.value, fs = Math.max(12, Math.min(16, W * .019));
+    const N = +ns.value, x = xExact ?? +xp.value, fs = Math.max(12, Math.min(16, W * .019));
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     // ---- the intensity plot
     const PH = Math.round(H * .42), L = 46, Rm = 14, T = 16, B = PH - 34;
@@ -129,6 +134,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(X(x), B); ctx.lineTo(X(x), T); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X(x), Y(I), 5.5, 0, TAU); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.moveTo(0, PH); ctx.lineTo(W, PH); ctx.stroke();
+    if (quiz) { drawQuiz(N); readouts(N, x, I); return; }
     // ---- the phasors
     const ph = phases(N, x), top = PH + 8, hh = H - top - 8, pw = W / 2;
     ctx.font = `${fs * .85}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
@@ -161,28 +167,81 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   function readouts(N, x, I){
     $('nsv').textContent = N;
     $('xpv').innerHTML = (x < 0 ? '−' : '') + Math.abs(x).toFixed(3);
+    if (quiz && !quiz.done) { $('ro').innerHTML = 'Read off <i>x</i> at the white dot. The phase step from one slit to the next is <i>&delta;</i> = 2&pi;<i>x</i>: look for the diagram whose arrows turn by that much from each one to the next.'; return; }
     let dd = (360 * x) % 360; if (dd > 180) dd -= 360; if (dd < -180) dd += 360;
     $('ro').innerHTML = `phase step between neighbouring slits <i>&delta;</i> = 2&pi;<i>x</i> = ${(360 * x).toFixed(0)}°` +
       (Math.abs(360 * x) > 180.5 ? ` (the same as ${dd.toFixed(0)}°)` : '') + '<br>' +
       `sum of the phasors: ${(Math.sqrt(I) * N).toFixed(2)} (out of ${N}); intensity <i>I</i> = ${(I * N * N).toFixed(2)} = ${(I).toFixed(3)}&thinsp;<i>N</i><sup>2</sup>`;
   }
 
+
+  // ---------------- quiz: a point on the pattern; which head-to-tail phasor diagram belongs to it?
+  let quiz = null, boxes = [];
+  const QT = ['Quiz: can you match a point on the pattern to its phasor diagram?', 'Which phasor diagram belongs to the white dot? Click A, B, C or D.'];
+  const rint = n => Math.floor(Math.random() * n);
+  function newQuiz(){
+    setPlaying(false);
+    const N = 3 + rint(6), ks = [];
+    // candidate points x = k/(2N), k = 0 ... N: the principal maximum, the zeros, and points close to the subsidiary maxima.
+    // x and -x give mirror-image diagrams, and x and x + 1 the same pattern, so only x in [0, 1/2] is offered
+    while (ks.length < 4) { const k = rint(N + 1); if (!ks.includes(k)) ks.push(k); }
+    const ans = rint(4), f = ks[ans] / (2 * N), sg = Math.random() < .5 ? -1 : 1;
+    const ms = [-1, 0, 1].filter(m => Math.abs(sg * f + m) <= 1.25), m = ms[rint(ms.length)];
+    quiz = { N, ks, ans, sg, m, picked: [], done: false };
+    ns.value = N; xp.value = xExact = sg * f + m;
+    $('qt').textContent = QT[1]; $('quiz').textContent = 'Leave the quiz'; $('next').style.display = '';
+    draw();
+  }
+  function leaveQuiz(){ if (!quiz) return; quiz = null; $('qt').textContent = QT[0]; $('quiz').textContent = 'Start the quiz'; $('next').style.display = 'none'; draw(); }
+  $('qt').textContent = QT[0];
+  $('quiz').addEventListener('click', () => quiz ? leaveQuiz() : newQuiz());
+  $('next').addEventListener('click', newQuiz);
+  function drawQuiz(N){
+    const fs = Math.max(12, Math.min(16, W * .019)), PH = Math.round(H * .42);
+    ctx.font = `${fs * .9}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText(quiz.done ? `Correct! It was ${'ABCD'[quiz.ans]}. Leave the quiz to see the phasors in full.` : 'Which of these phasor diagrams belongs to the white dot? Click one.', 10, PH + fs * 1.4);
+    const ts = Math.min((W - 50) / 4, H - PH - fs * 2.6 - 10), ty = PH + fs * 2.2, x0 = (W - 4 * ts - 30) / 2;
+    boxes = [];
+    quiz.ks.forEach((k, i) => {
+      const bx = x0 + i * (ts + 10); boxes.push([bx, ty, ts]);
+      const ph = phases(N, quiz.sg * k / (2 * N) + quiz.m);
+      // the chain, scaled to fill its box (but enlarged by no more than 3 times compared with the straight chain), and centred
+      const u = [[0, 0]]; ph.forEach(p => { const q = u[u.length - 1]; u.push([q[0] + Math.cos(p), q[1] - Math.sin(p)]); });
+      const ext = Math.max(...u.map(q => q[0])) - Math.min(...u.map(q => q[0])), eyt = Math.max(...u.map(q => q[1])) - Math.min(...u.map(q => q[1]));
+      const s = Math.min(ts * .72 / Math.max(ext, eyt, 1e-9), 3 * ts * .78 / N), pts = u.map(q => [s * q[0], s * q[1]]);
+      const xsP = pts.map(q => q[0]), ysP = pts.map(q => q[1]);
+      const ox = bx + ts / 2 - (Math.min(...xsP) + Math.max(...xsP)) / 2, oy = ty + ts / 2 + fs * .4 - (Math.min(...ysP) + Math.max(...ysP)) / 2;
+      ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(bx + 6, oy); ctx.lineTo(bx + ts - 6, oy); ctx.stroke();
+      arrow(ox, oy, ox + pts[N][0], oy + pts[N][1], '#fff', 2.6, 10);      // the sum first, so that a straight chain shows on top of it
+      for (let n = 0; n < N; n++) arrow(ox + pts[n][0], oy + pts[n][1], ox + pts[n + 1][0], oy + pts[n + 1][1], colour(n, N), 2.2, Math.min(9, s * .4));
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ox, oy, 2.5, 0, TAU); ctx.fill();
+      const picked = quiz.picked.includes(i), right = i === quiz.ans;
+      ctx.strokeStyle = picked ? (right ? '#ffd200' : '#ff4646') : 'rgba(255,255,255,.35)'; ctx.lineWidth = picked ? 3 : 1; ctx.strokeRect(bx + .5, ty + .5, ts, ts);
+      ctx.font = `${fs * .9}px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+      ctx.fillText('ABCD'[i] + (picked && !right ? '  ✗' : picked ? '  ✓' : ''), bx + 6, ty + fs * 1.1);
+    });
+  }
+  cv.addEventListener('click', e => {
+    if (!quiz || quiz.done) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    boxes.forEach((b, i) => { if (x > b[0] && x < b[0] + b[2] && y > b[1] && y < b[1] + b[2] && !quiz.picked.includes(i)) { quiz.picked.push(i); if (i === quiz.ans) quiz.done = true; draw(); } });
+  });
+
   function frame(ts){
     if (!playing) return;
-    if (last) { let v = +xp.value + Math.min(.1, (ts - last) / 1000) * .08; if (v > XR) v = -XR; xp.value = v; draw(); }
+    if (last) { xExact = null; let v = +xp.value + Math.min(.1, (ts - last) / 1000) * .08; if (v > XR) v = -XR; xp.value = v; draw(); }
     last = ts; requestAnimationFrame(frame);
   }
   function setPlaying(on){ playing = on; play.textContent = on ? 'Pause' : 'Play'; play.classList.toggle('on', on); if (on) { last = 0; requestAnimationFrame(frame); } }
-  play.addEventListener('click', () => setPlaying(!playing));
-  const go = v => { setPlaying(false); xp.value = v; draw(); };
+  play.addEventListener('click', () => { leaveQuiz(); setPlaying(!playing); });
+  const go = v => { leaveQuiz(); setPlaying(false); xExact = null; xp.value = v; draw(); };
   $('pmax').addEventListener('click', () => go(0));
   $('zero').addEventListener('click', () => go(+ns.value > 1 ? 1 / +ns.value : 0.5));
-  $('smax').addEventListener('click', () => { const N = +ns.value;
+  $('smax').addEventListener('click', () => { leaveQuiz(); const N = +ns.value;
     if (N < 3) { go(.5); return; }
     // the first subsidiary maximum lies between the first and second zeros, close to 1.5/N: refine numerically
     let best = 1 / N, bv = 0; for (let u = 1 / N; u <= 2 / N; u += .0005) { const v = intensity(N, u); if (v > bv) { bv = v; best = u; } }
     go(Math.round(best / .0025) * .0025); });
-  [ns, xp].forEach(e => e.addEventListener('input', draw));
+  [ns, xp].forEach(e => e.addEventListener('input', () => { xExact = null; if (quiz) leaveQuiz(); else draw(); }));
 
   function layout(){
     const stage = cv.parentElement;
