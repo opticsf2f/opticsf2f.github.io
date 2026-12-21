@@ -64,6 +64,10 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         <label class="sl" for="nf"><span>Fresnel number of the lens, <i>R</i><sub>a</sub><sup>2</sup>/<i>&lambda;F</i></span><span class="val" id="nfv"></span></label>
         <input id="nf" type="range" min="4" max="16" step="1" value="10">
       </div>
+      <div class="ctl">
+        <label class="sl" for="gm"><span>contrast: brightness &prop; <i>I</i><sup><i>&gamma;</i></sup></span><span class="val" id="gmv"></span></label>
+        <input id="gm" type="range" min="0.1" max="1" step="0.05" value="0.25">
+      </div>
       <div class="ctl readout" id="ro"></div>
       <div class="btns">
         <button id="play">Play</button>
@@ -71,7 +75,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
         <button data-z="0.3333333">&thinsp;<i>F</i>/3</button>
         <button data-z="0.2">&thinsp;<i>F</i>/5</button>
       </div>
-      <div class="key"><b>Each row, left to right:</b> the field just after the lens or zone plate; the field across the beam at the distance <i>z</i>, with its phase measured from the centre of the pattern, red where Re&thinsp;&#8496; &gt; 0 and blue where it is negative; the intensity there; and the light along the beam, with the yellow line at <i>z</i>. The squares are 2.4<i>R</i><sub>a</sub> wide. Each picture is scaled to its own brightest point, so compare brightness with the plot at the bottom, which shows the intensity on the axis in units of the intensity <i>I</i><sub>0</sub> falling on the lens. The lens gives the wave the phase &minus;<i>&pi;&rho;</i><sup>2</sup>/<i>&lambda;F</i> (Optics f2f, Section 2.16); the zone plate lets light through only where that phase is within a quarter of a cycle of a whole number of cycles (Section 5.4 and eqn (5.8)). The fields are worked out from the Fresnel diffraction integral in cylindrical form, eqn (5.4).</div>
+      <div class="key"><b>Each row, left to right:</b> the field just after the lens or zone plate; the field across the beam at the distance <i>z</i>, with its phase measured from the centre of the pattern, red where Re&thinsp;&#8496; &gt; 0 and blue where it is negative; the intensity there; and the light along the beam, with the yellow line at <i>z</i>. The squares are 2.4<i>R</i><sub>a</sub> wide. Each picture is scaled to its own brightest point, with brightness going as a power <i>&gamma;</i> of the intensity (lower <i>&gamma;</i> brings out the faint light in the wings), so compare brightness with the plot at the bottom, which shows the intensity on the axis in units of the intensity <i>I</i><sub>0</sub> falling on the lens. The lens gives the wave the phase &minus;<i>&pi;&rho;</i><sup>2</sup>/<i>&lambda;F</i> (Optics f2f, Section 2.16); the zone plate lets light through only where that phase is within a quarter of a cycle of a whole number of cycles (Section 5.4 and eqn (5.8)). The fields are worked out from the Fresnel diffraction integral in cylindrical form, eqn (5.4).</div>
     </div>
   </div>
 </main>
@@ -80,7 +84,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   const EMB = document.documentElement.classList.contains('embedded');
   const $ = id => document.getElementById(id);
   const cv = $('cv'), ctx = cv.getContext('2d');
-  const zz = $('zz'), nf = $('nf'), play = $('play');
+  const zz = $('zz'), nf = $('nf'), play = $('play'), gm = $('gm');
   const ASP = 1.55, Z0 = .05, Z1 = 1.3, RM = 1.2, NZm = 220, NRm = 100, NRp = 200;
   let W = 880, H = 570, playing = false, last = 0, NF = 10;
   // lengths in units of the lens radius R_a, distances in units of F; N_F = R_a^2/(lambda F), and the Fresnel number at z is N = N_F/z
@@ -126,26 +130,31 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   maps.forEach(m => { m.width = NZm; m.height = 2 * NRm - 1; });
   const NA = 500, axis = [new Float64Array(NA + 1), new Float64Array(NA + 1)];
   let axMax = 1;
+  const MI = [new Float32Array(NZm * NRm), new Float32Array(NZm * NRm)], Mmx = [0, 0];
   function computeAll(){
-    const I = [new Float32Array(NZm * NRm), new Float32Array(NZm * NRm)], mx = [0, 0];
+    const I = MI, mx = Mmx; mx[0] = mx[1] = 0;
     for (let j = 0; j < NZm; j++) { const z = Z0 + (Z1 - Z0) * (j + .5) / NZm;
       for (let i = 0; i < NRm; i++) { const E = fields(RM * i / (NRm - 1), z);
         for (let k = 0; k < 2; k++) { const v = E[k][0] ** 2 + E[k][1] ** 2; I[k][j * NRm + i] = v; if (v > mx[k]) mx[k] = v; } } }
+    paintMaps();
+    axMax = 0;
+    for (let j = 0; j <= NA; j++) { const E = fields(0, Z0 + (Z1 - Z0) * j / NA); for (let k = 0; k < 2; k++) { axis[k][j] = E[k][0] ** 2 + E[k][1] ** 2; axMax = Math.max(axMax, axis[k][j]); } }
+  }
+  function paintMaps(){
+    const g = +gm.value;
     for (let k = 0; k < 2; k++) {
       const c = maps[k].getContext('2d'), id = c.createImageData(NZm, 2 * NRm - 1);
       for (let j = 0; j < NZm; j++) for (let row = 0; row < 2 * NRm - 1; row++) {
-        const i = Math.abs(row - (NRm - 1)), b = Math.min(1, 1.3 * Math.pow(I[k][j * NRm + i] / mx[k], .25)), p = 4 * (row * NZm + j);
+        const i = Math.abs(row - (NRm - 1)), b = Math.pow(MI[k][j * NRm + i] / Mmx[k], g), p = 4 * (row * NZm + j);
         id.data[p] = 255 * b; id.data[p + 1] = 224 * b; id.data[p + 2] = 0; id.data[p + 3] = 255;
       }
       c.putImageData(id, 0, 0);
     }
-    axMax = 0;
-    for (let j = 0; j <= NA; j++) { const E = fields(0, Z0 + (Z1 - Z0) * j / NA); for (let k = 0; k < 2; k++) { axis[k][j] = E[k][0] ** 2 + E[k][1] ** 2; axMax = Math.max(axMax, axis[k][j]); } }
   }
   // the pictures across the beam
   const sq = [0, 1, 2, 3, 4, 5].map(() => document.createElement('canvas'));
   function across(S, z){
-    const P = [[], []];
+    const P = [[], []], g = +gm.value;
     for (let i = 0; i < NRp; i++) { const E = fields(RM * Math.SQRT2 * i / (NRp - 1), z); P[0].push(E[0]); P[1].push(E[1]); }
     const look = (pr, r) => { const u = r / (RM * Math.SQRT2) * (NRp - 1), i = Math.min(NRp - 2, u | 0), f = u - i; return [pr[i][0] * (1 - f) + pr[i + 1][0] * f, pr[i][1] * (1 - f) + pr[i + 1][1] * f]; };
     for (let k = 0; k < 2; k++) {
@@ -158,7 +167,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
       const dE = cE.getContext('2d').createImageData(S, S), dI = cI.getContext('2d').createImageData(S, S);
       for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
         const r = Math.hypot(((px + .5) / S - .5) * 2 * RM, ((py + .5) / S - .5) * 2 * RM), e = look(P[k], r), p = 4 * (py * S + px);
-        const v = e[0] / emax, b = Math.hypot(e[0], e[1]) / emax;
+        const a = e[0] / emax, v = Math.sign(a) * Math.pow(Math.abs(a), 2 * g), b = Math.pow(Math.hypot(e[0], e[1]) / emax, 2 * g);
         dE.data[p] = v > 0 ? 255 * v : 0; dE.data[p + 1] = 0; dE.data[p + 2] = v < 0 ? -255 * v : 0; dE.data[p + 3] = 255;
         dI.data[p] = 255 * b; dI.data[p + 1] = 224 * b; dI.data[p + 2] = 0; dI.data[p + 3] = 255;
       }
@@ -183,13 +192,13 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     if (align === 'center') x -= w / 2; if (align === 'right') x -= w;
     ctx.textAlign = 'left'; for (const [t, k] of parts) { ctx.font = f(k); ctx.fillText(t, x, y); x += ctx.measureText(t).width; }
   }
-  let elemS = 0, accZ = -1, accS = 0, accNF = 0;
+  let elemS = 0, accZ = -1, accS = 0, accNF = 0, accG = 0;
   function draw(){
     const fs = Math.max(11, Math.min(15, W * .017)), z = +zz.value;
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     const plotH = Math.round(H * .3), rowH = (H - plotH - 8) / 2, S = Math.floor(rowH - fs * 1.7 - 6), g = 8;
     if (S !== elemS || accNF !== NF) { elements(S); elemS = S; }
-    if (z !== accZ || S !== accS || accNF !== NF) { across(S, z); accZ = z; accS = S; accNF = NF; }
+    if (z !== accZ || S !== accS || accNF !== NF || accG !== +gm.value) { across(S, z); accZ = z; accS = S; accNF = NF; accG = +gm.value; }
     const names = ['Lens', 'Zone plate'], heads = ['The element', 'Field at z', 'Intensity at z', 'Along the beam'];
     for (let k = 0; k < 2; k++) {
       const y0 = k * rowH, ty = y0 + fs * 1.25, iy = y0 + fs * 1.7;
@@ -225,7 +234,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
     readouts(z);
   }
   function readouts(z){
-    $('zzv').textContent = z.toFixed(3); $('nfv').textContent = NF;
+    $('zzv').textContent = z.toFixed(3); $('nfv').textContent = NF; $('gmv').textContent = (+gm.value).toFixed(2);
     const E = fields(0, z), IL = E[0][0] ** 2 + E[0][1] ** 2, IZ = E[1][0] ** 2 + E[1][1] ** 2;
     $('ro').innerHTML = `intensity at the centre: lens ${IL.toFixed(1)}&thinsp;<i>I</i><sub>0</sub>, zone plate ${IZ.toFixed(1)}&thinsp;<i>I</i><sub>0</sub>` +
       (IL > .5 * (Math.PI * NF) ** 2 ? ` (ratio ${(IZ / IL).toFixed(3)}; 1/&pi;<sup>2</sup> = 0.101)` : '') + '<br>' +
@@ -236,6 +245,7 @@ if (/[?&]embedded\b/.test(location.search)) document.documentElement.classList.a
   let pend = 0;
   nf.addEventListener('input', () => { NF = +nf.value; $('nfv').textContent = NF; if (!pend) pend = setTimeout(() => { pend = 0; computeAll(); draw(); }, 30); });
   zz.addEventListener('input', () => { setPlaying(false); draw(); });
+  gm.addEventListener('input', () => { paintMaps(); draw(); });
   document.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => { setPlaying(false); zz.value = b.dataset.z; draw(); }));
   function frame(ts){
     if (!playing) return;
